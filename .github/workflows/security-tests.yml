@@ -15,7 +15,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm install --package-lock-only --ignore-scripts
+      - run: npm ci
       - name: Commit refreshed npm lockfile
         if: github.event_name == 'pull_request'
         env:
