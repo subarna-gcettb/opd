@@ -14,7 +14,9 @@ test('email OTP login uses a dedicated CSRF-protected verification route', () =>
   assert.match(routes, /router\.post\('\/login\/verify-otp', csrfProtection, emailOtpController\.verifyLoginOtp\)/);
   assert.match(view, /action="\/auth\/login\/verify-otp"/);
   assert.match(view, /name="_csrf" value="<%= csrfToken %>"/);
-  assert.doesNotMatch(view, /action="\/auth\/login"[^>]*>[^]*name="otp"/);
+  const passwordForm = view.match(/<form[^>]*action="\/auth\/login"[^>]*>[\s\S]*?<\/form>/);
+  assert.ok(passwordForm, 'password sign-in form should be present');
+  assert.doesNotMatch(passwordForm[0], /name="otp"/);
   assert.match(controller, /req\.session\.loginOtpEmail/);
 });
 
@@ -31,5 +33,6 @@ test('OTP issuance only invalidates older codes after email delivery succeeds', 
   assert.ok(sendPos >= 0);
   assert.ok(invalidatePos > sendPos);
   assert.match(service, /DELETE FROM auth_otps WHERE id = :id AND consumed_at IS NULL/);
-  assert.match(service, /OTP_RESEND_COOLDOWN_SECONDS/);
+  const authConfig = fs.readFileSync(path.join(root, 'config/auth.js'), 'utf8');
+  assert.match(authConfig, /otpResendCooldownSeconds:\s*Number\(process\.env\.OTP_RESEND_COOLDOWN_SECONDS\)/);
 });
