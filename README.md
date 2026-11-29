@@ -840,20 +840,16 @@ When new code is merged into `main`:
 cd /var/www/hms
 
 git checkout main
-git pull origin main
+git pull --ff-only origin main
 
-npm install --omit=dev
-
-# WARNING: this deletes and rebuilds the entire configured database
-node database/migrate.js
-
-# Recreate starter/demo data if required
-node database/seed.js
-
+npm ci --omit=dev
+npm run migrate
 pm2 reload hms-opd
 ```
 
-Because `node database/migrate.js` is destructive, take a verified backup first if the existing database must be preserved.
+**Important:** `npm run migrate` applies only pending, versioned migrations and is designed to be non-destructive. It does not drop or rebuild the configured database. Back up production data before every deployment anyway, and review each pending migration before applying it. Do not run `npm run seed` on an existing production database unless the seed operation has been reviewed for that environment.
+
+If migration history is missing on an existing database, stop and establish a verified baseline rather than guessing which migrations have already been applied.
 
 Then verify:
 
