@@ -2,7 +2,6 @@ const bcrypt = require('bcryptjs');
 const { pool, withTransaction } = require('../config/database');
 const authConfig = require('../config/auth');
 const auditService = require('./auditService');
-const settingsService = require('./settingsService');
 const patientService = require('./patientService');
 const AppError = require('../utils/AppError');
 const labService = require('./labService');
@@ -21,11 +20,10 @@ const labService = require('./labService');
  * this is the mitigation for the pattern being guessable if someone
  * knows both the hospital name and the patient's mobile number.
  */
-async function generateDefaultPassword(mobile) {
-  const settings = await settingsService.getSettings();
-  const prefix = (settings.hospital_name || 'Hospital').split(/\s+/)[0];
-  const last4 = String(mobile || '').replace(/\D/g, '').slice(-4).padStart(4, '0');
-  return `${prefix}@${last4}`;
+async function generateDefaultPassword() {
+  // Generate a one-time secret instead of deriving credentials from public
+  // patient attributes such as the hospital name or mobile number.
+  return require('crypto').randomBytes(18).toString('base64url');
 }
 
 /**
@@ -56,7 +54,7 @@ async function createPortalAccount(patientId, payload, actorUserId) {
       await conn.execute('UPDATE patients SET email = :email WHERE id = :id', { email, id: patientId });
     }
 
-    const tempPassword = payload.temporaryPassword || (await generateDefaultPassword(patient.mobile));
+    const tempPassword = payload.temporaryPassword || (await generateDefaultPassword());
     const passwordHash = await bcrypt.hash(tempPassword, authConfig.bcryptRounds);
 
     const [result] = await conn.execute(
@@ -118,7 +116,7 @@ async function resetPortalPassword(patientId, actorUserId) {
     if (!account) throw new AppError('This patient does not have a portal account yet', 404);
     if (!account.is_active) throw new AppError('This patient portal account is inactive', 409);
 
-    const temporaryPassword = await generateDefaultPassword(patient.mobile);
+    const temporaryPassword = await generateDefaultPassword();
     const passwordHash = await bcrypt.hash(temporaryPassword, authConfig.bcryptRounds);
 
     await conn.execute(
