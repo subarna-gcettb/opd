@@ -4,40 +4,16 @@ on:
     branches: [main, 'hardening/**', 'fix/**']
   pull_request:
     branches: [main]
-permissions:
-  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
-      - name: Commit refreshed npm lockfile
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HEAD_REF: ${{ github.head_ref }}
-        run: |
-          if ! git diff --quiet -- package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "chore: refresh npm lockfile for security fixes"
-            git push origin "HEAD:$HEAD_REF"
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: resolved-package-lock
-          path: package-lock.json
-          if-no-files-found: error
       - run: find . -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
       - run: npm test
       - run: npm audit --audit-level=high
