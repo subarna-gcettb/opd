@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { pool, withTransaction } = require('../config/database');
 const authConfig = require('../config/auth');
 const auditService = require('./auditService');
@@ -7,23 +8,14 @@ const AppError = require('../utils/AppError');
 const labService = require('./labService');
 
 /**
- * Deterministic default password for portal accounts auto-created at
- * reception during patient registration. The PATTERN is fixed and
- * documented (SECURITY.md); the actual password differs per patient
- * because it's derived from their own mobile number:
- *
- *   <first word of hospital name>@<last 4 digits of mobile>
- *   e.g. mobile 98765xxxxx at "Chhayabithi" -> "Chhayabithi@xxxx"
- *
- * must_reset_password is always set to 1 for these accounts, so the
- * patient is forced to choose their own password on first login —
- * this is the mitigation for the pattern being guessable if someone
- * knows both the hospital name and the patient's mobile number.
+ * Generate a cryptographically random one-time password for staff-created
+ * patient portal accounts. The account is marked must_reset_password so
+ * the patient must choose a private password after first login.
  */
 async function generateDefaultPassword() {
   // Generate a one-time secret instead of deriving credentials from public
   // patient attributes such as the hospital name or mobile number.
-  return require('crypto').randomBytes(18).toString('base64url');
+  return crypto.randomBytes(18).toString('base64url');
 }
 
 /**
