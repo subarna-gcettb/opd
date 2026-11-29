@@ -1,63 +1,67 @@
-/* Readability refinements for the doctor-issued A4 prescription. Keep this stylesheet after print.css. */
+/* Stronger readability overrides for the doctor-issued A4 prescription. Keep this stylesheet after print.css. */
 .prescription-one-page {
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.42;
 }
 .prescription-one-page section h3 {
-  font-size: 10.5px;
+  font-size: 11.5px;
   margin-bottom: 5px;
 }
 .rx-patient-bar {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .rx-title {
-  font-size: 15px;
+  font-size: 17px;
+}
+.rx-clinical-grid {
+  grid-template-columns: 35% 65%;
+  gap: 8px;
 }
 .rx-compact-table th,
 .rx-compact-table td {
-  font-size: 11px;
-  line-height: 1.35;
-  padding: 5px 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  padding: 6px 7px;
 }
 .rx-compact-table th {
-  font-size: 9.5px;
-  line-height: 1.25;
+  font-size: 10.5px;
+  line-height: 1.3;
 }
 .rx-med-name {
-  font-size: 11.5px;
-  line-height: 1.25;
+  font-size: 13.5px;
+  line-height: 1.3;
 }
 .rx-generic {
-  font-size: 9.5px;
-  line-height: 1.25;
+  font-size: 10px;
+  line-height: 1.3;
 }
 .rx-bengali-row td {
-  font-size: 8.5px !important;
-  line-height: 1.3;
-  padding: 3px 6px 4px !important;
+  font-size: 9.5px !important;
+  line-height: 1.35;
+  padding: 4px 7px 5px !important;
 }
 .rx-bengali-label {
-  font-size: 8px;
-}
-.rx-signature-row {
-  font-size: 10px;
-}
-.rx-place {
   font-size: 9px;
 }
+.rx-signature-row {
+  font-size: 11px;
+}
+.rx-place {
+  font-size: 10px;
+}
 .prescription-one-page .print-footer-note {
-  font-size: 8px;
+  font-size: 9px;
 }
 @media print {
   .prescription-one-page {
-    font-size: 12px;
+    font-size: 13px;
   }
   .rx-compact-table th,
   .rx-compact-table td {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .rx-bengali-row td {
-    font-size: 8.5px !important;
+    font-size: 9.5px !important;
   }
 }
