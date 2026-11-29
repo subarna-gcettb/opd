@@ -34,16 +34,14 @@ EJS auto-escapes `<%= %>` output by default; the codebase does not use the unesc
 
 ## Reception-Registered Patient Portal Accounts
 
-When a receptionist registers a new patient with an email address, a patient-portal account is created automatically (no separate step needed) using a **fixed, documented password pattern**:
+Staff-created patient portal accounts use a cryptographically random one-time temporary password. The account is created with `must_reset_password = 1`, requiring the patient to choose a new password after the first successful login.
 
-```
-<first word of hospital name>@<last 4 digits of the patient's mobile number>
-```
+- Never derive temporary credentials from patient attributes, mobile numbers, dates of birth, Health IDs, or hospital branding.
+- Display the temporary password only to the authorized staff member performing the operation.
+- Do not log or email the temporary password in plaintext.
+- Password reset operations invalidate the previous credential and require a new password at next login.
+- Prefer verified email OTP account activation when the patient can complete self-service setup.
 
-e.g. a patient with mobile `98765xxxxx` at "Chhayabithi" gets the temporary password `Chhayabithi@xxxx`. This is deliberately simple and predictable, per an explicit requirement that the pattern be fixed and reproducible for staff. **Security tradeoff, stated plainly**: anyone who knows both the hospital's name and a specific patient's mobile number (e.g. a family member, or someone who saw the registration slip) can compute this password. The mitigations in place:
-- `must_reset_password` is always `1` on these accounts — the patient is forced to set their own password on first login, so the generated password only has a window of validity until then.
-- It is never logged anywhere; it's only shown once in the receptionist's success message and emailed directly to the patient.
-- If this tradeoff is unacceptable for a given deployment, the fix is to stop auto-creating the account at registration and instead always use the manual "Create Portal Login" button on the patient profile, which still defaults to this pattern unless a different `temporaryPassword` is explicitly supplied — see `patientPortalService.generateDefaultPassword` / `createPortalAccount`.
 
 ## Barcode / patient lookup
 Barcodes encode the Health ID only — never diagnosis, medicines, or Aadhaar. Scanning resolves through an authenticated route (`GET /prescriptions/scan`); there is no public lookup URL.
