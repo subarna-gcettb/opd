@@ -58,4 +58,4 @@ There's no live bug bounty program for this internal system; report issues direc
 
 ## Automated hardening status
 
-The repository security workflow performs JavaScript syntax checks, application security tests, and `npm audit --audit-level=high` on the main branch and security pull requests. Production deployment should only proceed when that workflow is green.
+The repository security workflow performs JavaScript syntax checks, application security tests, and `npm audit --audit-level=high` on the main branch and security pull requests. Production deployment should only proceed when that workflow is green. Keep `package-lock.json` committed and use `npm ci` so production installs the exact audited dependency tree.
