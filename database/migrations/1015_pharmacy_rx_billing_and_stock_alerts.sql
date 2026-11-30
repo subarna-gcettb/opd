@@ -5,6 +5,8 @@ ALTER TABLE pharmacy_sale_items
     FOREIGN KEY (prescription_item_id) REFERENCES prescription_items(id) ON DELETE SET NULL,
   ADD INDEX idx_pharmacy_sale_item_prescription (prescription_item_id);
 
+ALTER TABLE pharmacy_sales ADD INDEX idx_pharmacy_sales_prescription (prescription_id);
+
 CREATE TABLE IF NOT EXISTS pharmacy_stock_requests (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   branch_id INT UNSIGNED NOT NULL,
