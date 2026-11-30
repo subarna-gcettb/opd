@@ -103,7 +103,14 @@ async function consultation(req, res, next, forcedQuery = null) {
                   THEN GREATEST(pb.quantity - COALESCE(pb.reserved_quantity, 0), 0)
                   ELSE 0 END
               ), 0) AS available_stock,
-              COALESCE(MAX(pm.reorder_level), 0) AS reorder_level
+              COALESCE(MAX(pm.reorder_level), 0) AS reorder_level,
+              MAX(previous_regimen.previous_medicine_form) AS previous_medicine_form,
+              MAX(previous_regimen.previous_dosage) AS previous_dosage,
+              MAX(previous_regimen.previous_frequency) AS previous_frequency,
+              MAX(previous_regimen.previous_duration) AS previous_duration,
+              MAX(previous_regimen.previous_route) AS previous_route,
+              MAX(previous_regimen.previous_quantity) AS previous_quantity,
+              MAX(previous_regimen.previous_instructions) AS previous_instructions
        FROM medicines m
        LEFT JOIN pharmacy_medicines pm
          ON pm.medicine_id = m.id AND pm.branch_id = :branchId AND pm.is_active = 1
