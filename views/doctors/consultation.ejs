@@ -486,7 +486,7 @@
   });
   body.addEventListener('input',e=>{
     const row=e.target.closest('.rx-medication-card');
-    if(row&&regimenFields.includes(e.target.name))captureRegimen(row);
+    if(row&&(regimenFields.includes(e.target.name)||e.target.classList.contains('custom-route')||e.target.classList.contains('custom-form')))captureRegimen(row);
   });
   body.addEventListener('input',e=>{if(e.target.name==='medicineName')populateMedicine(e.target.closest('.rx-medication-card'));});
   body.addEventListener('focusin',e=>{if(e.target.name==='medicineName')renderMedicineSuggestions(e.target.closest('.rx-medication-card'),e.target.value);});
