@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS pharmacy_stock_requests (
   prescription_id INT UNSIGNED NOT NULL,
   prescription_item_id INT UNSIGNED NOT NULL,
   patient_id INT UNSIGNED NOT NULL,
-  medicine_id INT UNSIGNED NOT NULL,
+  medicine_id INT UNSIGNED NULL,
   medicine_name_snapshot VARCHAR(180) NOT NULL,
   composition_snapshot VARCHAR(500) NULL,
   requested_quantity VARCHAR(30) NULL,
