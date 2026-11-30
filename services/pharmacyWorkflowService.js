@@ -144,13 +144,13 @@ async function purchaseReturn(userId, purchaseId, p) {
     const no=await nextNumber(conn,'pharmacy-purchase-return','PRN'); const checked=[]; let total=0;
     for(const x of items){
       const qty=Number(x.quantity);
-      const [[line]]=await conn.execute('SELECT pi.*,pb.quantity batch_quantity,pm.units_per_pack FROM pharmacy_purchase_items pi JOIN pharmacy_batches pb ON pb.id=pi.batch_id JOIN pharmacy_medicines pm ON pm.id=pi.medicine_id WHERE pi.id=:id AND pi.purchase_id=:purchase FOR UPDATE',{id:Number(x.purchaseItemId),purchase:purchase.id});
+      const [[line]]=await conn.execute('SELECT pi.*,pb.quantity batch_quantity,pb.reserved_quantity batch_reserved_quantity,pm.units_per_pack FROM pharmacy_purchase_items pi JOIN pharmacy_batches pb ON pb.id=pi.batch_id JOIN pharmacy_medicines pm ON pm.id=pi.medicine_id WHERE pi.id=:id AND pi.purchase_id=:purchase FOR UPDATE',{id:Number(x.purchaseItemId),purchase:purchase.id});
       if(!line||qty<=0) throw new AppError('Invalid purchase return line or quantity',422);
       const [[returned]]=await conn.execute("SELECT COALESCE(SUM(ri.quantity),0) qty FROM pharmacy_purchase_return_items ri JOIN pharmacy_purchase_returns rr ON rr.id=ri.return_id WHERE ri.purchase_item_id=:id AND rr.status='POSTED'",{id:line.id});
       if(qty>Number(line.quantity)-Number(returned.qty)) throw new AppError('Return quantity exceeds purchased quantity',409);
       const units=Number(line.units_per_pack_snapshot||line.units_per_pack||1);
       const baseQty=money(qty*units);
-      if(baseQty>Number(line.batch_quantity)) throw new AppError('Cannot return stock that is no longer available in this batch',409);
+      if(baseQty>Number(line.batch_quantity)-Number(line.batch_reserved_quantity||0)) throw new AppError('Cannot return stock that is sold, reserved or otherwise unavailable in this batch',409);
       const amount=money(qty*Number(line.purchase_rate)); checked.push({line,qty,baseQty,amount}); total+=amount;
     }
     const [r]=await conn.execute('INSERT INTO pharmacy_purchase_returns(branch_id,return_number,purchase_id,supplier_id,reason,amount,created_by) VALUES(:b,:no,:purchase,:supplier,:reason,:amount,:u)',
