@@ -398,8 +398,24 @@ async function getPrescription(prescriptionId) {
   if (!prescription) return null;
 
   let [items] = await pool.execute(
-    'SELECT * FROM prescription_items WHERE prescription_id = :id ORDER BY sort_order',
-    { id: prescriptionId }
+    `SELECT pi.*,
+            COALESCE(stock.available_stock, 0) AS available_stock,
+            COALESCE(stock.reorder_level, 0) AS reorder_level
+     FROM prescription_items pi
+     LEFT JOIN (
+       SELECT pm.medicine_id,
+              SUM(CASE WHEN pb.expiry_date >= CURDATE()
+                THEN GREATEST(pb.quantity - COALESCE(pb.reserved_quantity, 0), 0)
+                ELSE 0 END) AS available_stock,
+              MAX(pm.reorder_level) AS reorder_level
+       FROM pharmacy_medicines pm
+       LEFT JOIN pharmacy_batches pb ON pb.medicine_id = pm.id
+       WHERE pm.branch_id = :branchId AND pm.is_active = 1
+       GROUP BY pm.medicine_id
+     ) stock ON stock.medicine_id = pi.medicine_id
+     WHERE pi.prescription_id = :id
+     ORDER BY pi.sort_order`,
+    { id: prescriptionId, branchId: prescription.branch_id }
   );
   const { buildPrescriptionInstructions } = require('../utils/prescriptionText');
   items = items.map(item => ({ ...item, prescriptionText: buildPrescriptionInstructions(item) }));
