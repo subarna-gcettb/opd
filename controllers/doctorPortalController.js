@@ -201,7 +201,12 @@ async function completeVisit(req, res, next) {
       { visitId: req.params.visitId }
     );
     if (latestPrescription) {
-      await pharmacyRxService.createOutOfStockAlertsForPrescription(latestPrescription.id, req.user.id);
+      try {
+        await pharmacyRxService.createOutOfStockAlertsForPrescription(latestPrescription.id, req.user.id);
+      } catch (notificationError) {
+        // A pharmacy notification failure must never undo or block a finalized clinical visit.
+        console.error('[pharmacy] Failed to create prescription stock alerts:', notificationError.message);
+      }
     }
     const destination = invoice && invoice.status !== 'PAID'
       ? '/billing/invoices/' + invoice.id
