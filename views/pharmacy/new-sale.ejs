@@ -1,172 +1,37 @@
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h4 class="mb-1">Pharmacy POS / Medical-Store Bill</h4><div class="text-muted small">Scan an RX barcode or type the prescription number to load prescribed medicines.</div></div><a class="btn btn-outline-secondary" href="/pharmacy/sales">Sales History</a></div>
-<% if (prescriptionSuggestions && prescriptionSuggestions.length) { %>
-<div class="card mb-3"><div class="card-header d-flex justify-content-between"><strong>Ready for Pharmacy Billing</strong><span class="badge bg-primary"><%= prescriptionSuggestions.length %> prescriptions</span></div><div class="list-group list-group-flush" id="rxSuggestions"><% prescriptionSuggestions.forEach(p => { %><button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center rx-suggestion" data-rx="<%= p.prescription_code %>"><span><strong><%= p.patient_name %></strong> <span class="text-muted">· <%= p.health_id %></span><small class="d-block text-muted"><%= p.prescription_code %> · <%= p.item_count %> medicines · Dr. <%= p.doctor_name || '—' %></small></span><span class="badge bg-light text-dark">Load bill</span></button><% }) %></div></div>
-<% } %>
-<div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end"><div class="col-md-8"><label class="form-label" for="rxCode">Scan / Enter RX Number</label><input id="rxCode" class="form-control form-control-lg" placeholder="RX2611300001" autocomplete="off" autofocus><div class="form-text">Barcode scanners usually enter the code and press Enter automatically.</div></div><div class="col-md-4 d-grid"><button type="button" class="btn btn-primary btn-lg" id="loadRx">Load Prescription</button></div></div><div id="rxFeedback" class="mt-2" aria-live="polite"></div></div></div>
-<div class="card"><div class="card-body"><form method="POST" action="/pharmacy/sales" id="saleForm"><input type="hidden" name="_csrf" value="<%=csrfToken%>"><input type="hidden" name="itemsJson" id="itemsJson"><input type="hidden" name="prescriptionId" id="prescriptionId">
-<div class="row g-2"><div class="col-md-4"><label class="form-label">Patient</label><select name="patientId" id="patientId" class="form-select"><option value="">Normal / Walk-in Customer</option><%patients.forEach(p=>{%><option value="<%=p.id%>"><%=p.health_id%> — <%=p.name%></option><%})%></select></div><div class="col-md-4"><label class="form-label">Customer name</label><input name="customerName" id="customerName" class="form-control" placeholder="For non-patient"></div><div class="col-md-4"><label class="form-label">Mobile</label><input name="customerMobile" id="customerMobile" class="form-control"></div></div>
-<div id="unavailableMedicines" class="mt-3"></div>
-<div class="table-responsive mt-3"><table class="table table-bordered align-middle" id="items"><thead class="table-light"><tr><th style="min-width:230px">Batch / Medicine</th><th>Expiry</th><th style="min-width:100px">Price (₹)</th><th style="min-width:90px">Qty</th><th style="min-width:100px">Discount</th><th></th></tr></thead><tbody></tbody></table></div>
-<div class="d-flex gap-2"><button type="button" id="add" class="btn btn-outline-primary">Add manual medicine</button><span id="loadedRxLabel" class="small text-muted align-self-center"></span></div>
-<hr><div class="row g-2"><div class="col-md-3"><label class="form-label">Payment</label><select name="paymentMethod" class="form-select"><option>CASH</option><option>UPI</option><option>CARD</option><option>CREDIT</option></select></div><div class="col-md-3"><label class="form-label">Paid amount</label><input name="paidAmount" type="number" step=".01" min="0" value="0" class="form-control"></div><div class="col-md-3"><label class="form-label">Reference</label><input name="referenceNumber" class="form-control"></div><div class="col-md-3"><label class="form-label">Notes</label><input name="notes" class="form-control"></div></div><button class="btn btn-success btn-lg mt-3">Generate Bill & Update Stock</button></form></div></div>
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h4>Pharmacy POS / Counter Billing</h4><div class="text-muted small">Find patient (optional), add doctor (optional), search medicine, then choose batch and sale unit.</div></div><a class="btn btn-outline-secondary" href="/pharmacy/sales">Sales History</a></div>
+<% if (prescriptionSuggestions && prescriptionSuggestions.length) { %><div class="card mb-3"><div class="card-header"><strong>Ready for Pharmacy Billing</strong></div><div class="list-group list-group-flush"><% prescriptionSuggestions.forEach(p => { %><button type="button" class="list-group-item text-start rx-suggestion" data-rx="<%=p.prescription_code%>"><strong><%=p.patient_name%></strong> · <%=p.health_id%><small class="d-block text-muted"><%=p.prescription_code%> · <%=p.item_count%> medicines · Dr. <%=p.doctor_name||'—'%></small></button><% }) %></div></div><% } %>
+<div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end"><div class="col-md-8"><label class="form-label">Scan / Enter prescription number (optional)</label><input id="rxCode" class="form-control" placeholder="RX number"></div><div class="col-md-4"><button type="button" id="loadRx" class="btn btn-outline-primary w-100">Load Prescription</button></div></div><div id="rxFeedback" class="small mt-2"></div></div></div>
+<div class="card"><div class="card-body"><form method="POST" action="/pharmacy/sales" id="saleForm"><input type="hidden" name="_csrf" value="<%=csrfToken%>"><input type="hidden" name="itemsJson" id="itemsJson"><input type="hidden" name="prescriptionId" id="prescriptionId"><input type="hidden" name="patientId" id="patientId">
+<div class="row g-3 mb-3"><div class="col-md-5 position-relative"><label class="form-label">Search existing patient (optional)</label><input id="patientSearch" class="form-control" autocomplete="off" placeholder="Name, Health ID or mobile"><div id="patientResults" class="list-group position-absolute w-100 shadow" style="z-index:20"></div><div id="selectedPatient" class="form-text">Walk-in / counter sale if no patient is selected</div></div><div class="col-md-4"><label class="form-label">Doctor name (optional)</label><input name="doctorName" class="form-control" placeholder="Referring / prescribing doctor"></div><div class="col-md-3"><label class="form-label">Walk-in customer name</label><input name="customerName" id="customerName" class="form-control" placeholder="Optional"></div><div class="col-md-4"><label class="form-label">Mobile</label><input name="customerMobile" id="customerMobile" class="form-control" placeholder="Optional"></div></div>
+<div class="table-responsive"><table class="table table-bordered align-middle" id="items"><thead class="table-light"><tr><th style="min-width:220px">Medicine</th><th style="min-width:180px">Batch</th><th>Expiry / Stock</th><th>Sell as</th><th>Qty</th><th>Rate ₹</th><th>Discount ₹</th><th>Total ₹</th><th></th></tr></thead><tbody></tbody></table></div>
+<button type="button" class="btn btn-outline-primary" id="add">+ Add medicine</button><div class="mt-3 text-end"><div>Gross: ₹<strong id="gross">0.00</strong></div><div>Discount: ₹<strong id="discountTotal">0.00</strong></div><div>GST: ₹<strong id="tax">0.00</strong></div><h4>Net payable: ₹<span id="net">0.00</span></h4></div>
+<hr><div class="row g-2"><div class="col-md-3"><label class="form-label">Payment method</label><select name="paymentMethod" id="paymentMethod" class="form-select"><option>CASH</option><option>UPI</option><option>CARD</option><option>CREDIT</option></select></div><div class="col-md-3"><label class="form-label">Paid amount ₹</label><input name="paidAmount" id="paidAmount" type="number" step=".01" min="0" value="0" class="form-control"></div><div class="col-md-3"><label class="form-label">Reference number</label><input name="referenceNumber" class="form-control"></div><div class="col-md-3"><label class="form-label">Notes</label><input name="notes" class="form-control"></div></div><button class="btn btn-success btn-lg mt-3">Complete Bill & Update Stock</button></form></div></div>
 <script>
-(function () {
-  const Batches = <%- JSON.stringify(batches).replace(/</g, '\\u003c') %>;
-  const tbody = document.querySelector('#items tbody');
-  const feedback = document.getElementById('rxFeedback');
-  const patientSelect = document.getElementById('patientId');
-  const prescriptionId = document.getElementById('prescriptionId');
-  const rxCode = document.getElementById('rxCode');
-
-  function showFeedback(message, type) {
-    feedback.className = 'mt-2 alert alert-' + type;
-    feedback.textContent = message;
-  }
-
-  function addBillRow(item) {
-    const row = document.createElement('tr');
-    row.dataset.prescriptionItemId = item && item.prescriptionItemId ? String(item.prescriptionItemId) : '';
-    const batchCell = document.createElement('td');
-    const select = document.createElement('select');
-    select.className = 'form-select batch-select';
-    const empty = document.createElement('option');
-    empty.value = '';
-    empty.textContent = 'Select batch';
-    select.appendChild(empty);
-    Batches.forEach(batch => {
-      const option = document.createElement('option');
-      option.value = String(batch.id);
-      option.textContent = batch.sku + ' | ' + batch.name + ' | ' + batch.batch_number + ' | stock ' +
-        Math.max(0, Number(batch.quantity) - Number(batch.reserved_quantity || 0));
-      select.appendChild(option);
-    });
-    batchCell.appendChild(select);
-
-    const expiryCell = document.createElement('td');
-    expiryCell.className = 'expiry-cell';
-    expiryCell.textContent = '—';
-    const priceCell = document.createElement('td');
-    const price = document.createElement('input');
-    price.type = 'number'; price.step = '.01'; price.min = '0'; price.className = 'form-control price-input';
-    priceCell.appendChild(price);
-    const quantityCell = document.createElement('td');
-    const quantity = document.createElement('input');
-    quantity.type = 'number'; quantity.step = '.001'; quantity.min = '.001';
-    quantity.value = item && item.quantity ? item.quantity : '1';
-    quantity.className = 'form-control quantity-input';
-    quantityCell.appendChild(quantity);
-    const discountCell = document.createElement('td');
-    const discount = document.createElement('input');
-    discount.type = 'number'; discount.step = '.01'; discount.min = '0'; discount.value = '0';
-    discount.className = 'form-control discount-input';
-    discountCell.appendChild(discount);
-    const actionCell = document.createElement('td');
-    const remove = document.createElement('button');
-    remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger'; remove.textContent = 'Remove';
-    remove.addEventListener('click', () => row.remove());
-    actionCell.appendChild(remove);
-    row.append(batchCell, expiryCell, priceCell, quantityCell, discountCell, actionCell);
-    tbody.appendChild(row);
-
-    select.addEventListener('change', () => {
-      const selected = Batches.find(batch => String(batch.id) === select.value);
-      expiryCell.textContent = selected ? String(selected.expiry_date).slice(0, 10) : '—';
-      price.value = selected ? Number(selected.sale_rate || selected.mrp || 0) : '';
-    });
-    if (item && item.batchId) {
-      select.value = String(item.batchId);
-      select.dispatchEvent(new Event('change'));
-      if (item.unitPrice !== undefined) price.value = item.unitPrice;
-      quantity.value = item.quantity;
-      if (item.quantityNeedsReview) {
-        const hint = document.createElement('small');
-        hint.className = 'd-block text-warning';
-        hint.textContent = 'Review prescribed quantity';
-        quantityCell.appendChild(hint);
-      }
-      const name = document.createElement('small');
-      name.className = 'd-block text-muted';
-      name.textContent = [item.medicineName, item.dosage, item.frequency, item.duration].filter(Boolean).join(' · ');
-      batchCell.appendChild(name);
-    }
-  }
-
-  async function loadPrescription(code) {
-    const value = String(code || '').trim().toUpperCase();
-    if (!value) return showFeedback('Scan or enter an RX number first.', 'warning');
-    showFeedback('Loading prescription…', 'info');
-    try {
-      const response = await fetch('/pharmacy/prescriptions/lookup?code=' + encodeURIComponent(value), {
-        headers: { Accept: 'application/json' },
-        credentials: 'same-origin'
-      });
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(data.message || 'Could not load prescription.');
-      tbody.replaceChildren();
-      document.getElementById('unavailableMedicines').replaceChildren();
-      prescriptionId.value = data.prescription.id;
-      patientSelect.value = String(data.prescription.patient_id);
-      document.getElementById('customerName').value = data.prescription.patient_name || '';
-      document.getElementById('customerMobile').value = data.prescription.mobile || '';
-      data.items.forEach(addBillRow);
-      document.getElementById('loadedRxLabel').textContent =
-        data.prescription.prescription_code + ' · ' + data.prescription.patient_name;
-      if (data.unavailable.length) {
-        const alert = document.createElement('div');
-        alert.className = 'alert alert-warning';
-        const heading = document.createElement('strong');
-        heading.textContent = 'Medicines requiring pharmacy attention';
-        alert.appendChild(heading);
-        const list = document.createElement('ul');
-        list.className = 'mb-0 mt-2';
-        data.unavailable.forEach(item => {
-          const li = document.createElement('li');
-          li.textContent = item.medicineName + ': ' + item.reason +
-            (item.availableQuantity !== undefined ? ' Available: ' + item.availableQuantity : '');
-          list.appendChild(li);
-        });
-        alert.appendChild(list);
-        document.getElementById('unavailableMedicines').appendChild(alert);
-      }
-      if (data.items.length) {
-        showFeedback('Loaded ' + data.items.length + ' bill line(s) for ' +
-          data.prescription.patient_name + '. Review quantities and confirm payment.', 'success');
-      } else {
-        showFeedback('Prescription found, but no medicines are currently available to add to this bill.', 'warning');
-      }
-    } catch (error) {
-      showFeedback(error.message, 'danger');
-    }
-  }
-
-  document.getElementById('loadRx').addEventListener('click', () => loadPrescription(rxCode.value));
-  rxCode.addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      loadPrescription(rxCode.value);
-    }
-  });
-  document.getElementById('add').addEventListener('click', () => addBillRow(null));
-  document.querySelectorAll('.rx-suggestion').forEach(button => {
-    button.addEventListener('click', () => {
-      rxCode.value = button.dataset.rx || '';
-      loadPrescription(rxCode.value);
-    });
-  });
-
-  document.getElementById('saleForm').addEventListener('submit', event => {
-    const items = Array.from(tbody.querySelectorAll('tr')).map(row => ({
-      batchId: row.querySelector('.batch-select').value,
-      prescriptionItemId: row.dataset.prescriptionItemId || null,
-      quantity: row.querySelector('.quantity-input').value,
-      unitPrice: row.querySelector('.price-input').value,
-      discount: row.querySelector('.discount-input').value
-    })).filter(item => item.batchId);
-    document.getElementById('itemsJson').value = JSON.stringify(items);
-    if (!items.length) {
-      event.preventDefault();
-      showFeedback('Add at least one in-stock medicine before generating the bill.', 'warning');
-    }
-  });
+(function(){
+const tb=document.querySelector('#items tbody'),feedback=document.getElementById('rxFeedback');
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function json(url){const r=await fetch(url,{credentials:'same-origin',headers:{Accept:'application/json'}});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||'Lookup failed');return d.items||d;}
+function totals(){let gross=0,disc=0,tax=0;tb.querySelectorAll('tr').forEach(row=>{const q=Number(row.querySelector('.qty')?.value||0),rate=Number(row.querySelector('.rate')?.value||0),d=Number(row.querySelector('.discount')?.value||0),gst=Number(row.dataset.gst||0);const amount=q*rate;const tx=Math.max(0,amount-d)*gst/100;gross+=amount;disc+=d;tax+=tx;row.querySelector('.line-total').textContent=(amount-d+tx).toFixed(2);});document.getElementById('gross').textContent=gross.toFixed(2);document.getElementById('discountTotal').textContent=disc.toFixed(2);document.getElementById('tax').textContent=tax.toFixed(2);document.getElementById('net').textContent=(gross-disc+tax).toFixed(2);}
+function addRow(item){const row=document.createElement('tr');row.dataset.prescriptionItemId=item?.prescriptionItemId||'';row.dataset.gst='0';row.innerHTML='<td><input class="form-control med-search" placeholder="Search medicine" autocomplete="off"><div class="list-group med-results position-absolute shadow" style="z-index:15"></div><small class="med-info text-muted"></small></td><td><select class="form-select batch"><option value="">Select medicine first</option></select></td><td class="stock-info small text-muted">—</td><td><select class="form-select unit"><option value="LOOSE">Loose</option><option value="PACK">Strip / Pack</option></select></td><td><input class="form-control qty" type="number" min=".001" step=".001" value="1"></td><td><input class="form-control rate" type="number" min="0" step=".01"></td><td><input class="form-control discount" type="number" min="0" step=".01" value="0"></td><td class="line-total">0.00</td><td><button type="button" class="btn btn-sm btn-outline-danger remove">×</button></td>';tb.appendChild(row);
+const search=row.querySelector('.med-search'),results=row.querySelector('.med-results'),batch=row.querySelector('.batch'),unit=row.querySelector('.unit'),qty=row.querySelector('.qty'),rate=row.querySelector('.rate');
+let timer;
+search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(async()=>{if(search.value.trim().length<2){results.replaceChildren();return;}try{const found=await json('/pharmacy/lookup/medicines?q='+encodeURIComponent(search.value));results.replaceChildren();found.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='list-group-item list-group-item-action';b.textContent=m.name+' · '+(m.composition||m.generic_name||'')+' · '+(m.strength||'')+' · HSN '+(m.hsn_code||'—')+' · Stock '+m.stock_base_units;b.onclick=()=>chooseMedicine(m,row);results.appendChild(b);});}catch(e){feedback.textContent=e.message;}},250);});
+async function chooseMedicine(m){row.dataset.medicineId=m.id;row.dataset.gst=m.gst_rate||0;row.dataset.units=m.units_per_pack||1;row.dataset.mrp=m.mrp||0;row.dataset.sale=m.sale_rate||m.mrp||0;row.dataset.hsn=m.hsn_code||'';row.querySelector('.med-info').textContent=[m.composition||m.generic_name,m.strength,m.dosage_form,'HSN '+(m.hsn_code||'—'),'GST '+(m.gst_rate||0)+'%','Scheme '+(m.company_scheme_buy_qty?m.company_scheme_buy_qty+'+'+m.company_scheme_free_qty+' free':'—'),m.company_discount_percent?m.company_discount_percent+'% company discount':''].filter(Boolean).join(' · ');
+search.value=m.name;results.replaceChildren();batch.innerHTML='<option value="">Loading batches…</option>';try{const batches=await json('/pharmacy/lookup/medicines/'+m.id+'/batches');batch.innerHTML='<option value="">Select batch</option>';batches.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.dataset.stock=x.available_base_units;o.dataset.expiry=String(x.expiry_date).slice(0,10);o.dataset.sale=x.sale_rate||x.mrp||0;o.dataset.units=x.units_per_pack||1;o.textContent=x.batch_number+' · Exp '+String(x.expiry_date).slice(0,10)+' · '+x.available_base_units+' units';batch.appendChild(o);});if(!batches.length)row.querySelector('.stock-info').textContent='No available batch';}catch(e){feedback.textContent=e.message;}}
+batch.addEventListener('change',()=>{const o=batch.selectedOptions[0];if(!o?.value)return;const pack=Number(o.dataset.units||row.dataset.units||1);const packRate=Number(o.dataset.sale||row.dataset.sale||row.dataset.mrp||0);rate.value=(unit.value==='PACK'?packRate:packRate/pack).toFixed(2);row.querySelector('.stock-info').textContent='Expiry '+o.dataset.expiry+' · '+o.dataset.stock+' loose units ('+(Number(o.dataset.stock)/pack).toFixed(2)+' packs)';totals();});
+unit.addEventListener('change',()=>{const o=batch.selectedOptions[0];if(o?.value){const pack=Number(o.dataset.units||1),pr=Number(o.dataset.sale||0);rate.value=(unit.value==='PACK'?pr:pr/pack).toFixed(2);}totals();});
+row.querySelector('.remove').onclick=()=>{row.remove();totals();};[qty,rate,row.querySelector('.discount')].forEach(el=>el.addEventListener('input',totals));
+if(item?.medicineName){search.value=item.medicineName;chooseMedicine({id:item.medicineId||0,name:item.medicineName,composition:item.composition||'',generic_name:item.composition||'',units_per_pack:1,gst_rate:0,sale_rate:item.unitPrice||0,mrp:item.unitPrice||0}).then(()=>{if(item.batchId){batch.value=String(item.batchId);batch.dispatchEvent(new Event('change'));}qty.value=item.quantity||1;});}
+return row;
+}
+document.getElementById('add').onclick=()=>addRow(null);
+const pSearch=document.getElementById('patientSearch'),pResults=document.getElementById('patientResults');let pTimer;
+pSearch.addEventListener('input',()=>{clearTimeout(pTimer);document.getElementById('patientId').value='';document.getElementById('selectedPatient').textContent='Walk-in / counter sale if no patient is selected';pTimer=setTimeout(async()=>{if(pSearch.value.trim().length<2){pResults.replaceChildren();return;}try{const found=await json('/pharmacy/lookup/patients?q='+encodeURIComponent(pSearch.value));pResults.replaceChildren();found.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='list-group-item list-group-item-action';b.textContent=p.health_id+' · '+p.name+' · '+(p.mobile||'');b.onclick=()=>{document.getElementById('patientId').value=p.id;pSearch.value=p.name;pResults.replaceChildren();document.getElementById('selectedPatient').textContent='Selected: '+p.name+' ('+p.health_id+')';document.getElementById('customerName').value=p.name;document.getElementById('customerMobile').value=p.mobile||'';};pResults.appendChild(b);});}catch(e){feedback.textContent=e.message;}},250);});
+async function loadRx(code){feedback.textContent='Loading prescription…';try{const r=await fetch('/pharmacy/prescriptions/lookup?code='+encodeURIComponent(code),{credentials:'same-origin'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||'Prescription lookup failed');tb.replaceChildren();document.getElementById('prescriptionId').value=d.prescription.id;document.getElementById('patientId').value=d.prescription.patient_id;pSearch.value=d.prescription.patient_name;document.getElementById('selectedPatient').textContent='Selected: '+d.prescription.patient_name;document.getElementById('customerName').value=d.prescription.patient_name;document.getElementById('customerMobile').value=d.prescription.mobile||'';d.items.forEach(i=>addRow(i));feedback.textContent='Prescription loaded. Review each medicine, batch and quantity before billing.';if(d.unavailable.length)feedback.textContent+=' Some prescribed items need pharmacy attention: '+d.unavailable.map(x=>x.medicineName+' ('+x.reason+')').join('; ');}catch(e){feedback.textContent=e.message;}}
+document.getElementById('loadRx').onclick=()=>loadRx(document.getElementById('rxCode').value.trim());
+document.getElementById('rxCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadRx(e.target.value.trim());}});
+document.querySelectorAll('.rx-suggestion').forEach(b=>b.onclick=()=>{document.getElementById('rxCode').value=b.dataset.rx;loadRx(b.dataset.rx);});
+document.getElementById('saleForm').addEventListener('submit',e=>{const items=Array.from(tb.querySelectorAll('tr')).map(row=>({batchId:row.querySelector('.batch').value,medicineId:row.dataset.medicineId,unitType:row.querySelector('.unit').value,quantity:row.querySelector('.qty').value,unitPrice:row.querySelector('.rate').value,discount:row.querySelector('.discount').value,prescriptionItemId:row.dataset.prescriptionItemId||null})).filter(x=>x.batchId);document.getElementById('itemsJson').value=JSON.stringify(items);if(!items.length){e.preventDefault();feedback.textContent='Add at least one medicine and select its batch.';return;}const due=Number(document.getElementById('net').textContent),paid=Number(document.getElementById('paidAmount').value||0);if(paid>due){e.preventDefault();feedback.textContent='Paid amount cannot exceed net payable.';}});
+addRow(null);
 })();
 </script>
