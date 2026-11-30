@@ -130,8 +130,8 @@ async function saleReturn(userId, saleId, p) {
           {b,m:x.line.medicine_id,batch:x.line.batch_id,ref:r.insertId,q:x.baseQty,bal:Number(bal.q)+x.baseQty,cost:0,reason:p.reason,u:userId});
       }
     }
-    await conn.execute("UPDATE pharmacy_sales SET status=CASE WHEN :allReturned=1 THEN 'RETURNED' ELSE status END WHERE id=:id",
-      {allReturned:checked.length>0 && checked.every(x=>Number(x.line.quantity_base_units||x.line.quantity)===x.baseQty),id:sale.id});
+    const [[remainingSaleItems]]=await conn.execute(`SELECT COUNT(*) AS remaining FROM pharmacy_sale_items si WHERE si.sale_id=:saleId AND si.quantity > COALESCE((SELECT SUM(ri.quantity) FROM pharmacy_sale_return_items ri JOIN pharmacy_sale_returns rr ON rr.id=ri.return_id WHERE ri.sale_item_id=si.id AND rr.status='POSTED'),0)`,{saleId:sale.id});
+    if(Number(remainingSaleItems.remaining)===0) await conn.execute("UPDATE pharmacy_sales SET status='RETURNED' WHERE id=:id",{id:sale.id});
     return {id:r.insertId,returnNumber:no,amount:money(total)};
   });
 }
