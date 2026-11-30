@@ -190,7 +190,6 @@ async function createOutOfStockAlertsForPrescription(prescriptionId, actorUserId
 
       if (available > 0) continue;
       const masterMedicineId = item.medicine_id || (medicine && medicine.medicine_id);
-      if (!masterMedicineId) continue;
       await conn.execute(
         `INSERT INTO pharmacy_stock_requests
           (branch_id, prescription_id, prescription_item_id, patient_id, medicine_id,
@@ -207,7 +206,7 @@ async function createOutOfStockAlertsForPrescription(prescriptionId, actorUserId
           prescriptionId,
           itemId: item.prescription_item_id,
           patientId: prescription.patient_id,
-          medicineId: masterMedicineId,
+          medicineId: masterMedicineId || null,
           name: item.medicine_name_freetext,
           composition: item.composition || null,
           quantity: item.quantity || null,
