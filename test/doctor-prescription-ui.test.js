@@ -332,3 +332,25 @@ test('doctor prescription medicine suggestions show branch stock count and color
   assert.match(view, /applyMedicine\(row,medicine\)/);
   assert.match(view, /available/);
 });
+
+
+test('doctor medicine picker reuses the latest saved regimen and updates it as the doctor edits fields', () => {
+  const controller = fs.readFileSync(path.join(__dirname, '..', 'controllers', 'doctorPortalController.js'), 'utf8');
+  const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'doctors', 'consultation.ejs'), 'utf8');
+  assert.match(controller, /ROW_NUMBER\(\) OVER/);
+  assert.match(controller, /PARTITION BY pi\.medicine_id/);
+  assert.match(controller, /ORDER BY pr\.created_at DESC, pr\.id DESC, pi\.id DESC/);
+  assert.match(controller, /previous_dosage/);
+  assert.match(controller, /previous_frequency/);
+  assert.match(controller, /previous_duration/);
+  assert.match(controller, /previous_route/);
+  assert.match(controller, /previous_quantity/);
+  assert.match(controller, /previous_instructions/);
+  assert.match(view, /regimenOverrides/);
+  assert.match(view, /regimenForMedicine/);
+  assert.match(view, /applyRegimen/);
+  assert.match(view, /captureRegimen/);
+  assert.match(view, /Updated in this prescription/);
+  assert.match(view, /Previous prescription/);
+  assert.match(view, /review before saving/);
+});
