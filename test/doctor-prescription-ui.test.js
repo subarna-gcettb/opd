@@ -306,3 +306,25 @@ test('doctor prescription print table and text use the larger readable A4 typogr
   assert.match(css, /\.rx-bengali-row td\s*\{[^}]*font-size:\s*12px/s);
   assert.match(css, /@media print/);
 });
+
+
+test('doctor prescription medicine suggestions show branch stock count and color-coded availability', () => {
+  const controller = fs.readFileSync(path.join(__dirname, '..', 'controllers', 'doctorPortalController.js'), 'utf8');
+  const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'doctors', 'consultation.ejs'), 'utf8');
+  assert.match(controller, /pharmacy_medicines pm/);
+  assert.match(controller, /pb\.expiry_date >= CURDATE\(\)/);
+  assert.match(controller, /pb\.quantity - COALESCE\(pb\.reserved_quantity, 0\)/);
+  assert.match(controller, /pm\.branch_id = :branchId/);
+  assert.match(controller, /AS available_stock/);
+  assert.match(controller, /AS reorder_level/);
+  assert.match(view, /rx-medicine-suggestions/);
+  assert.match(view, /rx-medicine-option-composition/);
+  assert.match(view, /available_stock/);
+  assert.match(view, /Out of stock/);
+  assert.match(view, /Low stock/);
+  assert.match(view, /In stock/);
+  assert.match(view, /rx-stock-out/);
+  assert.match(view, /rx-stock-low/);
+  assert.match(view, /rx-stock-good/);
+  assert.match(view, /available/);
+});
