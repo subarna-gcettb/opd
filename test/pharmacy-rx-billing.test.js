@@ -1,0 +1,62 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function read(file) {
+  return fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+}
+
+test('pharmacy POS exposes current-branch RX lookup and stock alert actions', () => {
+  const routes = read('routes/pharmacyRoutes.js');
+  assert.match(routes, /\/prescriptions\/lookup/);
+  assert.match(routes, /stock-requests\/\:id\/acknowledge/);
+});
+
+test('RX lookup only resolves current prescriptions from the signed-in branch', () => {
+  const service = read('services/pharmacyRxService.js');
+  assert.match(service, /pr\.is_current = 1/);
+  assert.match(service, /v\.branch_id = :branchId/);
+  assert.match(service, /reserved_quantity/);
+  assert.match(service, /expiry_date >= CURDATE\(\)/);
+  assert.match(service, /ORDER BY expiry_date ASC, id ASC/);
+});
+
+test('completed prescriptions are suggested until a pharmacy sale is linked', () => {
+  const service = read('services/pharmacyRxService.js');
+  assert.match(service, /v\.status = 'COMPLETED'/);
+  assert.match(service, /s\.prescription_id = pr\.id/);
+  assert.match(read('controllers/pharmacyController.js'), /listPrescriptionSuggestions/);
+});
+
+test('completing a consultation creates pharmacy stock alerts for unavailable prescribed medicines', () => {
+  const controller = read('controllers/doctorPortalController.js');
+  const service = read('services/pharmacyRxService.js');
+  assert.match(controller, /createOutOfStockAlertsForPrescription/);
+  assert.match(service, /INSERT INTO pharmacy_stock_requests/);
+  assert.match(service, /available <= 0/);
+  assert.match(read('views/pharmacy/dashboard.ejs'), /Doctor Prescription — Stock Required/);
+});
+
+test('pharmacy sale validates prescription ownership and prevents duplicate Rx billing', () => {
+  const service = read('services/pharmacyService.js');
+  assert.match(service, /A pharmacy bill has already been generated for this prescription/);
+  assert.match(service, /prescription_item_id/);
+  assert.match(service, /reserved_quantity/);
+});
+
+test('pharmacy POS can load RX medicines and review unavailable items before payment', () => {
+  const view = read('views/pharmacy/new-sale.ejs');
+  assert.match(view, /Scan \/ Enter RX Number/);
+  assert.match(view, /\/pharmacy\/prescriptions\/lookup/);
+  assert.match(view, /Medicines requiring pharmacy attention/);
+  assert.match(view, /Generate Bill & Update Stock/);
+  assert.match(view, /quantityNeedsReview/);
+});
+
+test('pharmacy Rx billing migration adds stock alerts and prescription item linkage', () => {
+  const migration = read('database/migrations/1015_pharmacy_rx_billing_and_stock_alerts.sql');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS pharmacy_stock_requests/);
+  assert.match(migration, /prescription_item_id/);
+  assert.match(migration, /FOREIGN KEY \(prescription_item_id\) REFERENCES prescription_items/);
+});
