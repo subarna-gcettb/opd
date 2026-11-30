@@ -192,6 +192,9 @@
           .rx-medicine-option:hover,.rx-medicine-option:focus{background:#f8fafc}
           .rx-medicine-option-main{min-width:0;display:flex;flex-direction:column;gap:.12rem}
           .rx-medicine-option-name{font-weight:700;color:#0f172a}
+          .rx-stock-name-out{color:#be185d!important}
+          .rx-stock-name-low{color:#c2410c!important}
+          .rx-stock-name-good{color:#15803d!important}
           .rx-medicine-option-composition{font-size:.82rem;color:#64748b;overflow-wrap:anywhere}
           .rx-stock-badge{flex:none;font-size:.76rem;font-weight:700;border-radius:999px;padding:.25rem .55rem;white-space:nowrap}
           .rx-stock-out{background:#fce7f3;color:#9d174d}
@@ -359,6 +362,11 @@
     if(!target)return;
     if(!m){target.textContent='';return;}
     const s=stockInfo(m);
+    const nameInput=row.querySelector('input[name="medicineName"]');
+    if(nameInput){
+      nameInput.classList.remove('rx-stock-name-out','rx-stock-name-low','rx-stock-name-good');
+      nameInput.classList.add('rx-stock-name-'+s.status);
+    }
     target.innerHTML='<span class="rx-stock-badge rx-stock-'+s.status+'">'+esc(s.label)+' · '+esc(s.available)+' available</span>';
   }
   function renderMedicineSuggestions(row,query){
@@ -372,7 +380,7 @@
     panel.innerHTML=matches.map(m=>{
       const s=stockInfo(m);
       const composition=[m.composition,m.strength,m.form].filter(Boolean).join(' · ')||'Composition not recorded';
-      return '<button type="button" class="rx-medicine-option" role="option" data-medicine-id="'+esc(m.id)+'"><span class="rx-medicine-option-main"><span class="rx-medicine-option-name">'+esc(m.name)+'</span><span class="rx-medicine-option-composition">'+esc(composition)+'</span></span><span class="rx-stock-badge rx-stock-'+s.status+'">'+esc(s.label)+' · '+esc(s.available)+'</span></button>';
+      return '<button type="button" class="rx-medicine-option" role="option" data-medicine-id="'+esc(m.id)+'"><span class="rx-medicine-option-main"><span class="rx-medicine-option-name rx-stock-name-'+s.status+'">'+esc(m.name)+'</span><span class="rx-medicine-option-composition">'+esc(composition)+'</span></span><span class="rx-stock-badge rx-stock-'+s.status+'">'+esc(s.label)+' · '+esc(s.available)+'</span></button>';
     }).join('');
     panel.style.display=matches.length?'block':'none';
   }
@@ -383,7 +391,13 @@
     const m=medicineCatalog.find(x=>String(x.name||'').toLowerCase()===q || (String(x.name||'')+' '+String(x.strength||'')).trim().toLowerCase()===q);
     const id=row.querySelector('input[name="medicineId"]');
     if(id)id.value=m?m.id:'';
-    if(m)updateSelectedStock(row,m);else updateSelectedStock(row,null);
+    if(m){
+      const comp=row.querySelector('input[name="composition"]');
+      if(comp&&!comp.value)comp.value=m.composition||m.strength||'';
+      const fs=row.querySelector('.medicine-form');
+      if(fs&&!fs.value&&m.form)fs.value=m.form;
+      updateSelectedStock(row,m);
+    } else updateSelectedStock(row,null);
     renderMedicineSuggestions(row,input.value);
   }
   function addRow(item={}){
