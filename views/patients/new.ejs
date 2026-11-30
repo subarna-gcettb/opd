@@ -9,7 +9,7 @@
 <div class="col-md-6"><label class="form-label">Aadhaar</label><input class="form-control" name="aadhaar" inputmode="numeric" maxlength="12"></div>
 <div class="col-md-6"><label class="form-label">Referral Provider (optional)</label><select class="form-select" name="referralProviderId" id="referralProviderId"><option value="">No referral</option><% (referralProviders || []).forEach(r => { %><option value="<%= r.id %>" data-code="<%= r.referral_code %>"><%= r.provider_name %> — <%= r.referral_code %></option><% }) %></select><div class="form-text">Provider name and referral code are shown together.</div></div>
 <div class="col-md-4"><label class="form-label">Branch *</label><select class="form-select" name="branchId" required><option value="">Select branch</option><% (branches || []).forEach(b => { %><option value="<%= b.id %>"><%= b.code %> — <%= b.name %></option><% }) %></select></div>
-<div class="col-md-4"><label class="form-label">Age (years)</label><input class="form-control bg-light" type="number" name="ageYears" id="patientAgeYears" min="0" max="130" readonly><div class="form-text">Calculated automatically from DOB.</div></div>
+<div class="col-md-4"><label class="form-label">Age</label><input class="form-control bg-light" type="text" id="patientAgeDisplay" placeholder="Calculated from DOB" readonly aria-live="polite"><input type="hidden" name="ageYears" id="patientAgeYears"><div class="form-text">Automatically calculated in years, months and days.</div></div>
 <div class="col-md-4"><label class="form-label">Alternate Mobile</label><input class="form-control" name="altMobile"></div>
 <div class="col-12"><hr><h5>Address</h5></div>
 <div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address"></div><div class="col-md-6"><label class="form-label">Village / Town</label><input class="form-control" name="villageTown"></div>
@@ -20,25 +20,59 @@
 <script>
 (function () {
   const dob = document.getElementById('patientDob');
-  const age = document.getElementById('patientAgeYears');
-  if (!dob || !age) return;
+  const ageDisplay = document.getElementById('patientAgeDisplay');
+  const ageYears = document.getElementById('patientAgeYears');
+  if (!dob || !ageDisplay || !ageYears) return;
+
+  function addMonthsClamped(date, months) {
+    const targetMonth = date.getMonth() + months;
+    const targetYear = date.getFullYear() + Math.floor(targetMonth / 12);
+    const normalizedMonth = ((targetMonth % 12) + 12) % 12;
+    const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+    return new Date(targetYear, normalizedMonth, Math.min(date.getDate(), lastDay));
+  }
+
   function calculateAge() {
-    if (!dob.value) { age.value = ''; return; }
-    const m = dob.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) { age.value = ''; return; }
-    const birth = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    const today = new Date();
-    const now = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (birth.getFullYear() !== Number(m[1]) || birth.getMonth() !== Number(m[2]) - 1 ||
-        birth.getDate() !== Number(m[3]) || birth > now) {
-      age.value = '';
+    if (!dob.value) {
+      ageDisplay.value = '';
+      ageYears.value = '';
       return;
     }
-    let years = now.getFullYear() - birth.getFullYear();
-    if (now.getMonth() < birth.getMonth() ||
-        (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) years--;
-    age.value = Math.max(0, years);
+
+    const match = dob.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) {
+      ageDisplay.value = '';
+      ageYears.value = '';
+      return;
+    }
+
+    const birthYear = Number(match[1]);
+    const birthMonth = Number(match[2]) - 1;
+    const birthDay = Number(match[3]);
+    const birth = new Date(birthYear, birthMonth, birthDay);
+    const today = new Date();
+    const currentDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+    if (birth.getFullYear() !== birthYear || birth.getMonth() !== birthMonth ||
+        birth.getDate() !== birthDay || birth > currentDate) {
+      ageDisplay.value = '';
+      ageYears.value = '';
+      return;
+    }
+
+    let totalMonths = (currentDate.getFullYear() - birthYear) * 12 +
+      (currentDate.getMonth() - birthMonth);
+    if (currentDate.getDate() < birthDay) totalMonths--;
+
+    const years = Math.floor(totalMonths / 12);
+    const months = totalMonths % 12;
+    const monthAnchor = addMonthsClamped(birth, totalMonths);
+    const days = Math.round((currentDate - monthAnchor) / 86400000);
+
+    ageYears.value = years;
+    ageDisplay.value = years + ' years, ' + months + ' months, ' + days + ' days';
   }
+
   dob.addEventListener('input', calculateAge);
   dob.addEventListener('change', calculateAge);
   calculateAge();
