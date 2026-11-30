@@ -185,6 +185,19 @@
           .rx-medication-list{display:grid;gap:1rem;width:100%;min-width:0}
           .rx-medication-card{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem;padding:1rem;border:1px solid #cbd5e1;border-radius:.85rem;background:#fff;min-width:0}
           .rx-medication-card .rx-field{min-width:0}
+          .rx-medicine-autocomplete{position:relative}
+          .rx-medicine-suggestions{position:absolute;top:100%;left:0;right:0;z-index:50;display:none;max-height:280px;overflow-y:auto;background:#fff;border:1px solid #cbd5e1;border-radius:.55rem;box-shadow:0 10px 24px rgba(15,23,42,.14)}
+          .rx-medicine-option{display:flex;width:100%;justify-content:space-between;align-items:center;gap:.75rem;padding:.65rem .75rem;text-align:left;border:0;border-bottom:1px solid #eef2f7;background:#fff}
+          .rx-medicine-option:last-child{border-bottom:0}
+          .rx-medicine-option:hover,.rx-medicine-option:focus{background:#f8fafc}
+          .rx-medicine-option-main{min-width:0;display:flex;flex-direction:column;gap:.12rem}
+          .rx-medicine-option-name{font-weight:700;color:#0f172a}
+          .rx-medicine-option-composition{font-size:.82rem;color:#64748b;overflow-wrap:anywhere}
+          .rx-stock-badge{flex:none;font-size:.76rem;font-weight:700;border-radius:999px;padding:.25rem .55rem;white-space:nowrap}
+          .rx-stock-out{background:#fce7f3;color:#9d174d}
+          .rx-stock-low{background:#ffedd5;color:#9a3412}
+          .rx-stock-good{background:#dcfce7;color:#166534}
+          .rx-stock-unknown{background:#e2e8f0;color:#475569}
           .rx-medication-card .rx-field label{display:block;font-size:.88rem;font-weight:700;margin-bottom:.35rem;color:#334155}
           .rx-medication-card .rx-field input,.rx-medication-card .rx-field select{width:100%;min-width:0;min-height:44px;font-size:1rem}
           .rx-medication-card .rx-span-2{grid-column:span 2}
@@ -308,7 +321,7 @@
     const instructions = item.instructions || 'After food';
     const frequency = normalizeFrequency(item.frequency);
     return '<section class="rx-medication-card" data-rx-index="'+index+'">'+
-      '<div class="rx-field rx-span-2"><label>Medicine name *</label><input type="hidden" name="medicineId" value="'+esc(item.medicine_id)+'"><input type="text" name="medicineName" class="form-control medicine-name-field medicine-color-'+(index%5)+'" list="medicineList" value="'+esc(item.medicine_name_freetext)+'" placeholder="Type or select medicine" autocomplete="off" '+(<%= !canEdit ? 'true' : 'false' %>?'readonly':'required')+'></div>'+
+      '<div class="rx-field rx-span-2"><label>Medicine name *</label><div class="rx-medicine-autocomplete"><input type="hidden" name="medicineId" value="'+esc(item.medicine_id)+'"><input type="text" name="medicineName" class="form-control medicine-name-field medicine-color-'+(index%5)+'" value="'+esc(item.medicine_name_freetext)+'" placeholder="Type or select medicine" autocomplete="off" '+(<%= !canEdit ? 'true' : 'false' %>?'readonly':'required')+'><div class="rx-medicine-suggestions" role="listbox"></div></div><div class="small mt-1 medicine-stock-status" aria-live="polite"></div></div>'+
       '<div class="rx-field rx-span-2"><label>Composition / Generic</label><input type="text" name="composition" class="form-control" value="'+esc(item.composition)+'" placeholder="Composition (auto-filled when available)" <%= !canEdit ? 'readonly' : '' %>></div>'+
       '<div class="rx-field"><label>Form</label><select name="medicineForm" class="form-select medicine-form" <%= !canEdit ? 'disabled' : '' %>><option value="">Select form</option>'+optionList(formOptions)+'<option value="__OTHER__">+ Add type</option></select><input type="text" class="form-control mt-1 custom-form" placeholder="New type" style="display:none" <%= !canEdit ? 'readonly' : '' %>></div>'+
       '<div class="rx-field"><label>Dose</label><input type="text" name="dosage" class="form-control" value="'+esc(dosage)+'" placeholder="e.g. 1 tablet" <%= !canEdit ? 'readonly' : '' %>></div>'+
@@ -322,13 +335,87 @@
   }
   function syncCustom(select,cls){const row=select.closest('.rx-medication-card'),input=row.querySelector(cls);if(!input)return;const other=select.value==='__OTHER__';input.style.display=other?'block':'none';if(other)input.focus();else input.value='';}
   function setSelected(select,value){if(!select)return;const match=Array.from(select.options).find(o=>o.value===String(value||''));if(match)select.value=match.value;else if(value){select.value='__OTHER__';const custom=select.parentElement.querySelector(select.classList.contains('route-select')?'.custom-route':'.custom-form');if(custom){custom.style.display='block';custom.value=value;}}}
-  function populateMedicine(row){const input=row.querySelector('input[name="medicineName"]');if(!input)return;const q=input.value.trim().toLowerCase();const m=medicineCatalog.find(x=>String(x.name||'').toLowerCase()===q || (String(x.name||'')+' '+String(x.strength||'')).trim().toLowerCase()===q);const id=row.querySelector('input[name="medicineId"]');if(id)id.value=m?m.id:'';if(m){const comp=row.querySelector('input[name="composition"]');if(comp&&!comp.value)comp.value=m.composition||m.strength||'';const fs=row.querySelector('.medicine-form');if(fs&&!fs.value&&m.form)fs.value=m.form;}}
-  function addRow(item={}){const normalizedItem={...item, frequency:normalizeFrequency(item.frequency), route:item.route || 'P/O'};body.insertAdjacentHTML('beforeend',rowHtml(normalizedItem,body.children.length));const row=body.lastElementChild;setSelected(row.querySelector('.medicine-form'),normalizedItem.medicine_form);setSelected(row.querySelector('.route-select'),normalizedItem.route);}
+  function stockInfo(m){
+    const available=Math.max(0,Number(m.available_stock||0));
+    const reorder=Math.max(0,Number(m.reorder_level||0));
+    if(available<=0)return {available,status:'out',label:'Out of stock'};
+    if(reorder>0 && available<=reorder)return {available,status:'low',label:'Low stock'};
+    return {available,status:'good',label:'In stock'};
+  }
+  function applyMedicine(row,m){
+    if(!m)return;
+    const input=row.querySelector('input[name="medicineName"]');
+    const id=row.querySelector('input[name="medicineId"]');
+    const comp=row.querySelector('input[name="composition"]');
+    const fs=row.querySelector('.medicine-form');
+    if(input)input.value=m.name||'';
+    if(id)id.value=m.id||'';
+    if(comp)comp.value=m.composition||m.strength||'';
+    if(fs&&m.form)setSelected(fs,m.form);
+    updateSelectedStock(row,m);
+  }
+  function updateSelectedStock(row,m){
+    const target=row.querySelector('.medicine-stock-status');
+    if(!target)return;
+    if(!m){target.textContent='';return;}
+    const s=stockInfo(m);
+    target.innerHTML='<span class="rx-stock-badge rx-stock-'+s.status+'">'+esc(s.label)+' · '+esc(s.available)+' available</span>';
+  }
+  function renderMedicineSuggestions(row,query){
+    const panel=row.querySelector('.rx-medicine-suggestions');
+    if(!panel)return;
+    const q=String(query||'').trim().toLowerCase();
+    const matches=medicineCatalog.filter(m=>{
+      const hay=[m.name,m.strength,m.composition,m.form].filter(Boolean).join(' ').toLowerCase();
+      return !q||hay.includes(q);
+    }).slice(0,12);
+    panel.innerHTML=matches.map(m=>{
+      const s=stockInfo(m);
+      const composition=[m.composition,m.strength,m.form].filter(Boolean).join(' · ')||'Composition not recorded';
+      return '<button type="button" class="rx-medicine-option" role="option" data-medicine-id="'+esc(m.id)+'"><span class="rx-medicine-option-main"><span class="rx-medicine-option-name">'+esc(m.name)+'</span><span class="rx-medicine-option-composition">'+esc(composition)+'</span></span><span class="rx-stock-badge rx-stock-'+s.status+'">'+esc(s.label)+' · '+esc(s.available)+'</span></button>';
+    }).join('');
+    panel.style.display=matches.length?'block':'none';
+  }
+  function populateMedicine(row){
+    const input=row.querySelector('input[name="medicineName"]');
+    if(!input)return;
+    const q=input.value.trim().toLowerCase();
+    const m=medicineCatalog.find(x=>String(x.name||'').toLowerCase()===q || (String(x.name||'')+' '+String(x.strength||'')).trim().toLowerCase()===q);
+    const id=row.querySelector('input[name="medicineId"]');
+    if(id)id.value=m?m.id:'';
+    if(m)updateSelectedStock(row,m);else updateSelectedStock(row,null);
+    renderMedicineSuggestions(row,input.value);
+  }
+  function addRow(item={}){
+    const normalizedItem={...item, frequency:normalizeFrequency(item.frequency), route:item.route || 'P/O'};
+    body.insertAdjacentHTML('beforeend',rowHtml(normalizedItem,body.children.length));
+    const row=body.lastElementChild;
+    setSelected(row.querySelector('.medicine-form'),normalizedItem.medicine_form);
+    setSelected(row.querySelector('.route-select'),normalizedItem.route);
+    const existing=medicineCatalog.find(m=>String(m.id)===String(normalizedItem.medicine_id));
+    if(existing)updateSelectedStock(row,existing);
+  }
   if(existingItems.length) existingItems.forEach(addRow); else if(!<%= !canEdit ? 'true' : 'false' %>) addRow();
   document.getElementById('addRowBtn')?.addEventListener('click',()=>addRow());
   body.addEventListener('change',e=>{const row=e.target.closest('.rx-medication-card');if(!row)return;if(e.target.classList.contains('medicine-form'))syncCustom(e.target,'.custom-form');if(e.target.classList.contains('route-select'))syncCustom(e.target,'.custom-route');});
   body.addEventListener('input',e=>{if(e.target.name==='medicineName')populateMedicine(e.target.closest('.rx-medication-card'));});
-  body.addEventListener('click',e=>{if(e.target.classList.contains('remove-row')&&body.children.length>1)e.target.closest('.rx-medication-card').remove();});
+  body.addEventListener('focusin',e=>{if(e.target.name==='medicineName')renderMedicineSuggestions(e.target.closest('.rx-medication-card'),e.target.value);});
+  body.addEventListener('keydown',e=>{if(e.target.name==='medicineName'&&e.key==='Escape'){const panel=e.target.closest('.rx-medicine-autocomplete')?.querySelector('.rx-medicine-suggestions');if(panel)panel.style.display='none';}});
+  body.addEventListener('click',e=>{
+    const option=e.target.closest('.rx-medicine-option');
+    if(option){
+      const row=option.closest('.rx-medication-card');
+      const medicine=medicineCatalog.find(m=>String(m.id)===String(option.dataset.medicineId));
+      applyMedicine(row,medicine);
+      const panel=row.querySelector('.rx-medicine-suggestions');
+      if(panel)panel.style.display='none';
+      return;
+    }
+    if(e.target.classList.contains('remove-row')&&body.children.length>1)e.target.closest('.rx-medication-card').remove();
+  });
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.rx-medicine-autocomplete'))body.querySelectorAll('.rx-medicine-suggestions').forEach(panel=>panel.style.display='none');
+  });
   form.addEventListener('submit',()=>{body.querySelectorAll('.rx-medication-card').forEach(row=>{const f=row.querySelector('.medicine-form'),rt=row.querySelector('.route-select');if(f&&f.value==='__OTHER__')f.value=row.querySelector('.custom-form').value.trim();if(rt&&rt.value==='__OTHER__')rt.value=row.querySelector('.custom-route').value.trim();});});
 })();
 </script>
