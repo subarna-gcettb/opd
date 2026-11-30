@@ -152,16 +152,14 @@ body.print-doc {
 .rx-advice{margin-top:auto!important;padding-top:4px;border-top:1px solid #cbdada}
 .rx-left{display:flex;flex-direction:column;min-height:100%}
 .rx-compact-table th:nth-child(1){width:5%}.rx-compact-table th:nth-child(2){width:34%}.rx-compact-table th:nth-child(3){width:12%}.rx-compact-table th:nth-child(4){width:17%}.rx-compact-table th:nth-child(5){width:13%}.rx-compact-table th:nth-child(6){width:19%}
-.rx-print-stock{display:inline-flex;align-items:center;gap:3px;margin:2px 0 1px;padding:1px 5px;border:1px solid currentColor;border-radius:999px;font-size:8px;font-weight:700;line-height:1.35;white-space:nowrap;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.rx-print-stock-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
-.rx-print-stock-out{color:#9d174d;background:#fce7f3;border-color:#db2777}
-.rx-print-stock-low{color:#9a3412;background:#ffedd5;border-color:#f97316}
-.rx-print-stock-good{color:#166534;background:#dcfce7;border-color:#16a34a}
+.rx-med-name.rx-med-stock-out{color:#9d174d!important}
+.rx-med-name.rx-med-stock-low{color:#c2410c!important}
+.rx-med-name.rx-med-stock-good{color:#15803d!important}
 @media print{
-  .rx-print-stock{print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .rx-print-stock-out{color:#9d174d!important;background:#fce7f3!important}
-  .rx-print-stock-low{color:#9a3412!important;background:#ffedd5!important}
-  .rx-print-stock-good{color:#166534!important;background:#dcfce7!important}
+  .rx-med-name.rx-med-stock-out{color:#9d174d!important}
+  .rx-med-name.rx-med-stock-low{color:#c2410c!important}
+  .rx-med-name.rx-med-stock-good{color:#15803d!important}
+  .rx-med-name{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 .rx-med-name{display:block;font-size:9.8px;line-height:1.1}
 .rx-generic{display:block;color:#555;font-size:8.3px;margin-top:1px}
