@@ -22,11 +22,21 @@ test('RX lookup only resolves current prescriptions from the signed-in branch', 
   assert.match(service, /ORDER BY expiry_date ASC, id ASC/);
 });
 
-test('completed prescriptions are suggested until a pharmacy sale is linked', () => {
+test('completed prescription suggestions have a dedicated page separate from POS billing', () => {
   const service = read('services/pharmacyRxService.js');
+  const routes = read('routes/pharmacyRoutes.js');
+  const controller = read('controllers/pharmacyController.js');
+  const sidebar = read('views/partials/sidebar.ejs');
+  const pos = read('views/pharmacy/new-sale.ejs');
+  const page = read('views/pharmacy/prescription-suggestions.ejs');
   assert.match(service, /v\.status = 'COMPLETED'/);
   assert.match(service, /s\.prescription_id = pr\.id/);
-  assert.match(read('controllers/pharmacyController.js'), /listPrescriptionSuggestions/);
+  assert.match(routes, /prescriptions\/suggestions/);
+  assert.match(controller, /prescriptionSuggestions/);
+  assert.match(sidebar, /Prescription Suggestions/);
+  assert.doesNotMatch(pos, /Ready for Pharmacy Billing|rx-suggestion/);
+  assert.match(pos, /new URLSearchParams\(window\.location\.search\)/);
+  assert.match(page, /Create Bill/);
 });
 
 test('completing a consultation creates pharmacy stock alerts for unavailable prescribed medicines', () => {
