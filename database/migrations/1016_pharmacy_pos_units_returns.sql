@@ -17,6 +17,8 @@ ALTER TABLE pharmacy_sale_items
   ADD COLUMN dosage_form_snapshot VARCHAR(60) NULL AFTER composition_snapshot,
   ADD COLUMN hsn_code_snapshot VARCHAR(20) NULL AFTER dosage_form_snapshot;
 ALTER TABLE pharmacy_purchase_items
+  ADD COLUMN company_discount_percent_snapshot DECIMAL(5,2) NOT NULL DEFAULT 0 AFTER free_quantity,
+  ADD COLUMN company_discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0 AFTER company_discount_percent_snapshot,
   ADD COLUMN quantity_base_units DECIMAL(12,3) NOT NULL DEFAULT 0 AFTER quantity,
   ADD COLUMN units_per_pack_snapshot DECIMAL(12,3) NOT NULL DEFAULT 1 AFTER quantity_base_units;
 
