@@ -15,7 +15,7 @@ async function branchForUser(userId) {
 
 async function findCatalogueMedicine(conn, branchId, item) {
   const [[medicine]] = await conn.execute(
-    `SELECT id, medicine_id, name, generic_name, mrp, sale_rate, gst_rate
+    `SELECT id, medicine_id, name, generic_name, composition, strength, dosage_form, hsn_code, units_per_pack, mrp, sale_rate, gst_rate
      FROM pharmacy_medicines
      WHERE branch_id = :branchId AND is_active = 1
        AND ((:medicineId IS NOT NULL AND medicine_id = :medicineId)
@@ -108,6 +108,9 @@ async function getPrescriptionForBilling(code, userId) {
       if (!quantity) continue;
       billItems.push({
         prescriptionItemId: item.prescription_item_id,
+        medicineId: medicine.id,
+        composition: medicine.composition || medicine.generic_name || '',
+        dosageForm: medicine.dosage_form || item.medicine_form || '',
         batchId: batch.id,
         batchNumber: batch.batch_number,
         expiryDate: batch.expiry_date,
