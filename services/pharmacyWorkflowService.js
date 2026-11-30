@@ -115,7 +115,7 @@ async function saleReturn(userId, saleId, p) {
       if (qty>Number(line.quantity)-Number(returned.qty)) throw new AppError('Return quantity exceeds the unreturned sold quantity', 409);
       const baseUnits=Number(line.quantity_base_units||line.quantity);
       const baseQty=money(qty*baseUnits/Number(line.quantity));
-      const amount=money(qty*Number(line.unit_price)-qty*Number(line.discount_amount||0)/Number(line.quantity));
+      const amount=money(qty*Number(line.line_total)/Number(line.quantity));
       checked.push({line,qty,baseQty,amount}); total+=amount;
     }
     const [r]=await conn.execute("INSERT INTO pharmacy_sale_returns(branch_id,return_number,sale_id,reason,refund_amount,refund_method,created_by) VALUES(:b,:no,:sale,:reason,:amount,:method,:u)",
