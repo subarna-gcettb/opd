@@ -360,9 +360,13 @@
   function updateSelectedStock(row,m){
     const target=row.querySelector('.medicine-stock-status');
     if(!target)return;
-    if(!m){target.textContent='';return;}
-    const s=stockInfo(m);
     const nameInput=row.querySelector('input[name="medicineName"]');
+    if(!m){
+      if(nameInput)nameInput.classList.remove('rx-stock-name-out','rx-stock-name-low','rx-stock-name-good');
+      target.textContent='';
+      return;
+    }
+    const s=stockInfo(m);
     if(nameInput){
       nameInput.classList.remove('rx-stock-name-out','rx-stock-name-low','rx-stock-name-good');
       nameInput.classList.add('rx-stock-name-'+s.status);
