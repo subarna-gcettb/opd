@@ -303,7 +303,7 @@ test('doctor prescription print table and text use the larger readable A4 typogr
   assert.match(view, /href="\/css\/prescription-readability\.css"/);
   assert.match(css, /\.prescription-one-page\s*\{[^}]*font-size:\s*14px/s);
   assert.match(css, /\.rx-compact-table th,[\s\S]*?\.rx-compact-table td\s*\{[^}]*font-size:\s*14px/s);
-  assert.match(css, /\.rx-bengali-row td\s*\{[^}]*font-size:\s*12px/s);
+  assert.match(css, /\.rx-bengali-row td\s*\{[^}]*font-size:\s*14px/s);
   assert.match(css, /@media print/);
 });
 
@@ -353,4 +353,24 @@ test('doctor medicine picker reuses the latest saved regimen and updates it as t
   assert.match(view, /Updated in this prescription/);
   assert.match(view, /Previous prescription/);
   assert.match(view, /review before saving/);
+});
+
+
+test('printed Rx table shows branch stock indicators and larger Bengali instructions', () => {
+  const service = fs.readFileSync(path.join(__dirname, '..', 'services', 'prescriptionService.js'), 'utf8');
+  const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'print', 'prescription.ejs'), 'utf8');
+  const printCss = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'print.css'), 'utf8');
+  const readabilityCss = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'prescription-readability.css'), 'utf8');
+  assert.match(service, /COALESCE\(stock\.available_stock, 0\) AS available_stock/);
+  assert.match(service, /pm\.branch_id = :branchId AND pm\.is_active = 1/);
+  assert.match(service, /pb\.expiry_date >= CURDATE\(\)/);
+  assert.match(view, /rx-print-stock-<%= stockStatus %>/);
+  assert.match(view, /Out of stock/);
+  assert.match(view, /Low stock/);
+  assert.match(view, /In stock/);
+  assert.match(printCss, /\.rx-print-stock-out/);
+  assert.match(printCss, /\.rx-print-stock-low/);
+  assert.match(printCss, /\.rx-print-stock-good/);
+  assert.match(readabilityCss, /\.rx-bengali-row td\s*\{[^}]*font-size:\s*14px/s);
+  assert.match(readabilityCss, /\.rx-bengali-row td\s*\{[^}]*font-size:\s*13\.5px/s);
 });
