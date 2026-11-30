@@ -35,7 +35,7 @@ test('patient registration displays age in years, months and days', () => {
 
 test('patient registration calculates age under one year', () => {
   assert.deepEqual(runAgeCalculator('2026-11-29'), {
-    display: '0 years, 0 months, 1 days',
+    display: '0 years, 0 months, 1 day',
     years: 0
   });
 });
