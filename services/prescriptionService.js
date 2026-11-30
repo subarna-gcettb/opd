@@ -378,7 +378,7 @@ async function getPrescription(prescriptionId) {
             COALESCE(av.weight_kg, vt.weight_kg) AS weight_kg,
             COALESCE(av.height_cm, vt.height_cm) AS height_cm,
             av.respiratory_rate,
-            v.visit_code, v.branch_id AS branch_id, b.name AS branch_name, b.address AS branch_address, b.phone AS branch_phone, b.email AS branch_email
+            v.visit_code, v.branch_id AS visit_branch_id, b.name AS branch_name, b.address AS branch_address, b.phone AS branch_phone, b.email AS branch_email
      FROM prescriptions pr
      JOIN patients p ON p.id = pr.patient_id
      LEFT JOIN patient_addresses pa ON pa.patient_id = p.id
@@ -415,7 +415,7 @@ async function getPrescription(prescriptionId) {
      ) stock ON stock.medicine_id = pi.medicine_id
      WHERE pi.prescription_id = :id
      ORDER BY pi.sort_order`,
-    { id: prescriptionId, branchId: prescription.branch_id }
+    { id: prescriptionId, branchId: prescription.visit_branch_id }
   );
   const { buildPrescriptionInstructions } = require('../utils/prescriptionText');
   items = items.map(item => ({ ...item, prescriptionText: buildPrescriptionInstructions(item) }));
