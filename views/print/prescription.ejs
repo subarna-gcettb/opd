@@ -101,10 +101,15 @@
         <table class="rx-compact-table">
           <thead><tr><th>#</th><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
           <tbody>
-          <% items.forEach(function(it,i){ %>
+          <% items.forEach(function(it,i){
+            const availableStock = Math.max(0, Number(it.available_stock || 0));
+            const reorderLevel = Math.max(0, Number(it.reorder_level || 0));
+            const stockStatus = availableStock <= 0 ? 'out' : (availableStock <= reorderLevel ? 'low' : 'good');
+            const stockLabel = stockStatus === 'out' ? 'Out of stock' : (stockStatus === 'low' ? 'Low stock' : 'In stock');
+          %>
             <tr>
               <td><%= i + 1 %></td>
-              <td><strong class="rx-med-name rx-med-<%= i % 5 %>"><%= String(it.medicine_name_freetext || '').toUpperCase() %></strong><% if (it.composition) { %><small class="rx-generic"><%= it.composition %></small><% } %><% if (it.medicine_form) { %><small><%= it.medicine_form %></small><% } %></td>
+              <td><strong class="rx-med-name rx-med-<%= i % 5 %>"><%= String(it.medicine_name_freetext || '').toUpperCase() %></strong><span class="rx-print-stock rx-print-stock-<%= stockStatus %>"><span class="rx-print-stock-dot" aria-hidden="true"></span><%= stockLabel %> · <%= availableStock %> available</span><% if (it.composition) { %><small class="rx-generic"><%= it.composition %></small><% } %><% if (it.medicine_form) { %><small><%= it.medicine_form %></small><% } %></td>
               <td><%= it.dosage || '—' %></td>
               <td><%= it.frequency || '—' %></td>
               <td><%= it.duration || '—' %></td>
