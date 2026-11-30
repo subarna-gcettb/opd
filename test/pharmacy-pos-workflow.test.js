@@ -61,7 +61,7 @@ test('changed pharmacy EJS templates compile and inline scripts parse', () => {
     const source = read(file);
     assert.doesNotThrow(() => ejs.compile(source), file + ' EJS compile');
     for (const match of source.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
-      assert.doesNotThrow(() => new vm.Script(match[1]), file + ' inline JS parse');
+      assert.doesNotThrow(() => new vm.Script(match[1].replace(/<%[-=]?[\\s\\S]*?%>/g, 'null')), file + ' inline JS parse');
     }
   }
 });
