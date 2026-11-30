@@ -93,8 +93,25 @@ async function consultation(req, res, next, forcedQuery = null) {
     const context = await consultationService.getConsultationContext(req.params.visitId);
     if (!context) throw new AppError('Visit not found', 404);
 
+    const branchId = context.visit.branch_id || req.user.branch_id || null;
+    // Stock is branch-scoped and excludes expired and reserved quantities.
+    // A missing pharmacy catalogue link is treated as zero available stock.
     const [medicines] = await pool.execute(
-      'SELECT id, name, strength, composition, form FROM medicines WHERE is_active = 1 ORDER BY name LIMIT 500'
+      `SELECT m.id, m.name, m.strength, m.composition, m.form,
+              COALESCE(SUM(
+                CASE WHEN pb.expiry_date >= CURDATE()
+                  THEN GREATEST(pb.quantity - COALESCE(pb.reserved_quantity, 0), 0)
+                  ELSE 0 END
+              ), 0) AS available_stock,
+              COALESCE(MAX(pm.reorder_level), 0) AS reorder_level
+       FROM medicines m
+       LEFT JOIN pharmacy_medicines pm
+         ON pm.medicine_id = m.id AND pm.branch_id = :branchId AND pm.is_active = 1
+       LEFT JOIN pharmacy_batches pb ON pb.medicine_id = pm.id
+       WHERE m.is_active = 1
+       GROUP BY m.id, m.name, m.strength, m.composition, m.form
+       ORDER BY m.name LIMIT 500`,
+      { branchId }
     );
     const [formOptions] = await pool.execute(
       "SELECT value FROM prescription_option_values WHERE option_type = 'FORM' ORDER BY value"
