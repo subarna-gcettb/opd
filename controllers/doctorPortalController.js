@@ -108,6 +108,28 @@ async function consultation(req, res, next, forcedQuery = null) {
        LEFT JOIN pharmacy_medicines pm
          ON pm.medicine_id = m.id AND pm.branch_id = :branchId AND pm.is_active = 1
        LEFT JOIN pharmacy_batches pb ON pb.medicine_id = pm.id
+       LEFT JOIN (
+         SELECT latest.*
+         FROM (
+           SELECT pi.medicine_id,
+                  pi.medicine_form AS previous_medicine_form,
+                  pi.dosage AS previous_dosage,
+                  pi.frequency AS previous_frequency,
+                  pi.duration AS previous_duration,
+                  pi.route AS previous_route,
+                  pi.quantity AS previous_quantity,
+                  pi.instructions AS previous_instructions,
+                  pr.created_at AS previous_prescribed_at,
+                  ROW_NUMBER() OVER (
+                    PARTITION BY pi.medicine_id
+                    ORDER BY pr.created_at DESC, pr.id DESC, pi.id DESC
+                  ) AS regimen_rank
+           FROM prescription_items pi
+           INNER JOIN prescriptions pr ON pr.id = pi.prescription_id
+           WHERE pi.medicine_id IS NOT NULL AND pr.is_current = 1
+         ) latest
+         WHERE latest.regimen_rank = 1
+       ) previous_regimen ON previous_regimen.medicine_id = m.id
        WHERE m.is_active = 1
        GROUP BY m.id, m.name, m.strength, m.composition, m.form
        ORDER BY m.name LIMIT 500`,
