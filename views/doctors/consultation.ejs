@@ -345,6 +345,60 @@
     if(reorder>0 && available<=reorder)return {available,status:'low',label:'Low stock'};
     return {available,status:'good',label:'In stock'};
   }
+  const regimenOverrides = Object.create(null);
+  const regimenFields = ['dosage','frequency','duration','route','quantity','instructions','medicineForm'];
+  function regimenForMedicine(m){
+    const override=regimenOverrides[String(m.id)];
+    if(override)return {...override, source:'Updated in this prescription'};
+    const historical={
+      dosage:m.previous_dosage,
+      frequency:m.previous_frequency,
+      duration:m.previous_duration,
+      route:m.previous_route,
+      quantity:m.previous_quantity,
+      instructions:m.previous_instructions,
+      medicineForm:m.previous_medicine_form
+    };
+    const hasHistory=Object.values(historical).some(value=>value!==null&&value!==undefined&&String(value).trim()!=='');
+    return hasHistory?{...historical,source:'Previous prescription'}:null;
+  }
+  function applyRegimen(row,regimen){
+    if(!regimen)return;
+    const values={
+      dosage:regimen.dosage,
+      frequency:regimen.frequency,
+      duration:regimen.duration,
+      route:regimen.route,
+      quantity:regimen.quantity,
+      instructions:regimen.instructions
+    };
+    Object.entries(values).forEach(([name,value])=>{
+      const field=row.querySelector('[name="'+name+'"]');
+      if(field&&value!==null&&value!==undefined&&String(value).trim()!=='')field.value=name==='frequency'?normalizeFrequency(value):value;
+    });
+    const formField=row.querySelector('.medicine-form');
+    if(formField&&regimen.medicineForm)setSelected(formField,regimen.medicineForm);
+  }
+  function captureRegimen(row){
+    const id=row.querySelector('input[name="medicineId"]')?.value;
+    if(!id)return;
+    const regimen={};
+    regimenFields.forEach(name=>{
+      const field=name==='medicineForm'?row.querySelector('.medicine-form'):row.querySelector('[name="'+name+'"]');
+      if(field)regimen[name]=field.value==='__OTHER__'
+        ? (row.querySelector(name==='route'?'.custom-route':'.custom-form')?.value||'')
+        : field.value;
+    });
+    regimenOverrides[String(id)]={...regimen,source:'Updated in this prescription'};
+    refreshMedicineSuggestionRegimens();
+  }
+  function refreshMedicineSuggestionRegimens(){
+    body.querySelectorAll('.rx-medication-card').forEach(row=>{
+      const input=row.querySelector('input[name="medicineName"]');
+      const panel=row.querySelector('.rx-medicine-suggestions');
+      if(input&&panel&&panel.style.display!=='none')renderMedicineSuggestions(row,input.value);
+    });
+  }
   function applyMedicine(row,m){
     if(!m)return;
     const input=row.querySelector('input[name="medicineName"]');
@@ -355,7 +409,11 @@
     if(id)id.value=m.id||'';
     if(comp)comp.value=m.composition||m.strength||'';
     if(fs&&m.form)setSelected(fs,m.form);
+    const regimen=regimenForMedicine(m);
+    if(regimen)applyRegimen(row,regimen);
     updateSelectedStock(row,m);
+    const status=row.querySelector('.medicine-stock-status');
+    if(status&&regimen)status.insertAdjacentHTML('beforeend',' <span class="text-muted small">'+esc(regimen.source)+' regimen prefilled; review before saving</span>');
   }
   function updateSelectedStock(row,m){
     const target=row.querySelector('.medicine-stock-status');
@@ -384,7 +442,11 @@
     panel.innerHTML=matches.map(m=>{
       const s=stockInfo(m);
       const composition=[m.composition,m.strength,m.form].filter(Boolean).join(' · ')||'Composition not recorded';
-      return '<button type="button" class="rx-medicine-option" role="option" data-medicine-id="'+esc(m.id)+'"><span class="rx-medicine-option-main"><span class="rx-medicine-option-name rx-stock-name-'+s.status+'">'+esc(m.name)+'</span><span class="rx-medicine-option-composition">'+esc(composition)+'</span></span><span class="rx-stock-badge rx-stock-'+s.status+'">'+esc(s.label)+' · '+esc(s.available)+'</span></button>';
+      const regimen=regimenForMedicine(m);
+      const regimenText=regimen
+        ? [regimen.dosage,regimen.frequency,regimen.duration,regimen.route,regimen.quantity?'Qty '+regimen.quantity:''].filter(Boolean).join(' · ')
+        : 'No previous regimen saved';
+      return '<button type="button" class="rx-medicine-option" role="option" data-medicine-id="'+esc(m.id)+'"><span class="rx-medicine-option-main"><span class="rx-medicine-option-name rx-stock-name-'+s.status+'">'+esc(m.name)+'</span><span class="rx-medicine-option-composition">'+esc(composition)+'</span><span class="rx-medicine-option-composition">'+esc(regimenText)+'</span></span><span class="rx-stock-badge rx-stock-'+s.status+'">'+esc(s.label)+' · '+esc(s.available)+'</span></button>';
     }).join('');
     panel.style.display=matches.length?'block':'none';
   }
@@ -415,7 +477,17 @@
   }
   if(existingItems.length) existingItems.forEach(addRow); else if(!<%= !canEdit ? 'true' : 'false' %>) addRow();
   document.getElementById('addRowBtn')?.addEventListener('click',()=>addRow());
-  body.addEventListener('change',e=>{const row=e.target.closest('.rx-medication-card');if(!row)return;if(e.target.classList.contains('medicine-form'))syncCustom(e.target,'.custom-form');if(e.target.classList.contains('route-select'))syncCustom(e.target,'.custom-route');});
+  body.addEventListener('change',e=>{
+    const row=e.target.closest('.rx-medication-card');
+    if(!row)return;
+    if(e.target.classList.contains('medicine-form'))syncCustom(e.target,'.custom-form');
+    if(e.target.classList.contains('route-select'))syncCustom(e.target,'.custom-route');
+    if(regimenFields.includes(e.target.name)||e.target.classList.contains('medicine-form'))captureRegimen(row);
+  });
+  body.addEventListener('input',e=>{
+    const row=e.target.closest('.rx-medication-card');
+    if(row&&regimenFields.includes(e.target.name))captureRegimen(row);
+  });
   body.addEventListener('input',e=>{if(e.target.name==='medicineName')populateMedicine(e.target.closest('.rx-medication-card'));});
   body.addEventListener('focusin',e=>{if(e.target.name==='medicineName')renderMedicineSuggestions(e.target.closest('.rx-medication-card'),e.target.value);});
   body.addEventListener('keydown',e=>{if(e.target.name==='medicineName'&&e.key==='Escape'){const panel=e.target.closest('.rx-medicine-autocomplete')?.querySelector('.rx-medicine-suggestions');if(panel)panel.style.display='none';}});
