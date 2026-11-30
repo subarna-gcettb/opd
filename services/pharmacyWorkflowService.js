@@ -79,6 +79,24 @@ async function setMedicineActive(userId, id, active) {
     { active:active?1:0, id:Number(id), b });
   if (!result.affectedRows) throw new AppError('Medicine not found', 404);
 }
+async function listPurchases(userId) {
+  const b=await branch(userId);
+  const [rows]=await pool.query(`SELECT p.id,p.purchase_number,p.purchase_date,p.supplier_invoice_no,p.net_amount,p.status,s.name supplier_name
+    FROM pharmacy_purchases p JOIN pharmacy_suppliers s ON s.id=p.supplier_id
+    WHERE p.branch_id=? ORDER BY p.purchase_date DESC,p.id DESC LIMIT 200`,[b]);
+  return rows;
+}
+async function getPurchase(userId,purchaseId) {
+  const b=await branch(userId);
+  const [[purchase]]=await pool.execute(`SELECT p.*,s.name supplier_name FROM pharmacy_purchases p
+    JOIN pharmacy_suppliers s ON s.id=p.supplier_id WHERE p.id=:id AND p.branch_id=:b`,{id:Number(purchaseId),b});
+  if(!purchase)return null;
+  const [items]=await pool.execute(`SELECT pi.*,pm.name medicine_name,pm.composition,pm.dosage_form,pb.batch_number,pb.expiry_date,
+    COALESCE((SELECT SUM(ri.quantity) FROM pharmacy_purchase_return_items ri JOIN pharmacy_purchase_returns rr ON rr.id=ri.return_id WHERE ri.purchase_item_id=pi.id AND rr.status='POSTED'),0) returned_quantity
+    FROM pharmacy_purchase_items pi JOIN pharmacy_medicines pm ON pm.id=pi.medicine_id
+    JOIN pharmacy_batches pb ON pb.id=pi.batch_id WHERE pi.purchase_id=:id ORDER BY pi.id`,{id:Number(purchaseId)});
+  return {purchase,items};
+}
 async function saleReturn(userId, saleId, p) {
   const b = await branch(userId); const items = Array.isArray(p.items) ? p.items : [];
   if (!items.length || !p.reason) throw new AppError('Select at least one return item and provide a reason', 422);
@@ -148,4 +166,4 @@ async function purchaseReturn(userId, purchaseId, p) {
     return {id:r.insertId,returnNumber:no,amount:money(total)};
   });
 }
-module.exports={searchPatients,searchMedicines,medicineBatches,updateMedicine,setMedicineActive,saleReturn,purchaseReturn};
+module.exports={searchPatients,searchMedicines,medicineBatches,updateMedicine,setMedicineActive,listPurchases,getPurchase,saleReturn,purchaseReturn};
