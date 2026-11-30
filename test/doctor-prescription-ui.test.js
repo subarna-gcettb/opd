@@ -326,5 +326,9 @@ test('doctor prescription medicine suggestions show branch stock count and color
   assert.match(view, /rx-stock-out/);
   assert.match(view, /rx-stock-low/);
   assert.match(view, /rx-stock-good/);
+  assert.match(view, /rx-stock-name-out/);
+  assert.match(view, /rx-stock-name-low/);
+  assert.match(view, /rx-stock-name-good/);
+  assert.match(view, /applyMedicine\(row,medicine\)/);
   assert.match(view, /available/);
 });
