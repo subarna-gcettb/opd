@@ -19,7 +19,7 @@ async function findCatalogueMedicine(conn, branchId, item) {
      FROM pharmacy_medicines
      WHERE branch_id = :branchId AND is_active = 1
        AND ((:medicineId IS NOT NULL AND medicine_id = :medicineId)
-         OR (LOWER(name) = LOWER(:name) AND (generic_name <=> :composition)))
+         OR (LOWER(name) = LOWER(:name) AND (generic_name <=> :composition OR composition <=> :composition)))
      ORDER BY (medicine_id = :medicineId) DESC, id
      LIMIT 1`,
     {
