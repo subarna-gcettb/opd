@@ -3,6 +3,7 @@ const opdService = require('../services/opdService');
 const { pool } = require('../config/database');
 const AppError = require('../utils/AppError');
 const prescriptionService = require('../services/prescriptionService');
+const pharmacyRxService = require('../services/pharmacyRxService');
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -199,6 +200,9 @@ async function completeVisit(req, res, next) {
       'SELECT id FROM prescriptions WHERE visit_id = :visitId AND is_current = 1 ORDER BY created_at DESC LIMIT 1',
       { visitId: req.params.visitId }
     );
+    if (latestPrescription) {
+      await pharmacyRxService.createOutOfStockAlertsForPrescription(latestPrescription.id, req.user.id);
+    }
     const destination = invoice && invoice.status !== 'PAID'
       ? '/billing/invoices/' + invoice.id
       : '/doctor/queue';
