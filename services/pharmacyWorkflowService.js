@@ -162,7 +162,7 @@ async function purchaseReturn(userId, purchaseId, p) {
       await conn.execute('UPDATE pharmacy_batches SET quantity=quantity-:q WHERE id=:id',{q:x.baseQty,id:x.line.batch_id});
       const [[bal]]=await conn.execute('SELECT COALESCE(SUM(quantity),0) q FROM pharmacy_stock_ledger WHERE branch_id=:b AND medicine_id=:m',{b,m:x.line.medicine_id});
       await conn.execute("INSERT INTO pharmacy_stock_ledger(branch_id,medicine_id,batch_id,movement_type,reference_type,reference_id,quantity,balance_after,unit_cost,reason,created_by) VALUES(:b,:m,:batch,'PURCHASE_RETURN','PURCHASE_RETURN',:ref,:q,:bal,:cost,:reason,:u)",
-        {b,m:x.line.medicine_id,batch:x.line.batch_id,ref:r.insertId,q:-x.baseQty,bal:Number(bal.q)-x.baseQty,cost:x.line.purchase_rate,reason:p.reason,u:userId});
+        {b,m:x.line.medicine_id,batch:x.line.batch_id,ref:r.insertId,q:-x.baseQty,bal:Number(bal.q)-x.baseQty,cost:money(Number(x.line.purchase_rate)/Number(x.line.units_per_pack_snapshot||1)),reason:p.reason,u:userId});
     }
     return {id:r.insertId,returnNumber:no,amount:money(total)};
   });
