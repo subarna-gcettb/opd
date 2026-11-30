@@ -34,7 +34,7 @@ test('completing a consultation creates pharmacy stock alerts for unavailable pr
   const service = read('services/pharmacyRxService.js');
   assert.match(controller, /createOutOfStockAlertsForPrescription/);
   assert.match(service, /INSERT INTO pharmacy_stock_requests/);
-  assert.match(service, /available <= 0/);
+  assert.match(service, /if \(available > 0\) continue/);
   assert.match(read('views/pharmacy/dashboard.ejs'), /Doctor Prescription — Stock Required/);
 });
 
