@@ -301,8 +301,8 @@ test('doctor prescription print table and text use the larger readable A4 typogr
   const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'print', 'prescription.ejs'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'prescription-readability.css'), 'utf8');
   assert.match(view, /href="\/css\/prescription-readability\.css"/);
-  assert.match(css, /\.prescription-one-page\s*\{[^}]*font-size:\s*13px/s);
-  assert.match(css, /\.rx-compact-table th,[\s\S]*?\.rx-compact-table td\s*\{[^}]*font-size:\s*12\.5px/s);
-  assert.match(css, /\.rx-bengali-row td\s*\{[^}]*font-size:\s*9\.5px/s);
+  assert.match(css, /\.prescription-one-page\s*\{[^}]*font-size:\s*14px/s);
+  assert.match(css, /\.rx-compact-table th,[\s\S]*?\.rx-compact-table td\s*\{[^}]*font-size:\s*14px/s);
+  assert.match(css, /\.rx-bengali-row td\s*\{[^}]*font-size:\s*12px/s);
   assert.match(css, /@media print/);
 });
