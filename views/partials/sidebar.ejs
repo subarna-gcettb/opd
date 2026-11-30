@@ -77,7 +77,7 @@
     <% if (can('pharmacy.view')) { %>
       <li class="nav-section">Pharmacy / Medical Store</li>
       <li class="nav-item"><a class="nav-link <%= active('/pharmacy') %>" href="/pharmacy"><i class="bi bi-capsule"></i> Pharmacy ERP</a></li>
-      <% if (can('pharmacy.pos')) { %><li class="nav-item"><a class="nav-link <%= active('/pharmacy/sales') %>" href="/pharmacy/sales"><i class="bi bi-cart3"></i> Pharmacy Billing</a></li><% } %>
+      <% if (can('pharmacy.pos')) { %><li class="nav-item"><a class="nav-link <%= active('/pharmacy/prescriptions/suggestions') %>" href="/pharmacy/prescriptions/suggestions"><i class="bi bi-clipboard2-pulse"></i> Prescription Suggestions</a></li><li class="nav-item"><a class="nav-link <%= active('/pharmacy/sales') %>" href="/pharmacy/sales"><i class="bi bi-cart3"></i> Pharmacy Billing</a></li><% } %>
       <% if (can('pharmacy.inventory')) { %><li class="nav-item"><a class="nav-link <%= active('/pharmacy/inventory') %>" href="/pharmacy/inventory"><i class="bi bi-boxes"></i> Inventory</a></li><% } %>
       <% if (can('pharmacy.purchase')) { %><li class="nav-item"><a class="nav-link <%= active('/pharmacy/purchases') %>" href="/pharmacy/purchases/new"><i class="bi bi-truck"></i> Purchases</a></li><% } %>
       <% if (can('pharmacy.accounts')) { %><li class="nav-item"><a class="nav-link <%= active('/pharmacy/accounts') %>" href="/pharmacy/accounts"><i class="bi bi-calculator"></i> Accounts</a></li><% } %>
