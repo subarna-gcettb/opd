@@ -57,13 +57,13 @@ async function medicineBatches(userId, medicineId) {
 async function updateMedicine(userId, id, p) {
   const b = await branch(userId);
   const [result] = await pool.execute(
-    `UPDATE pharmacy_medicines SET name=:name,generic_name=:generic,composition=:composition,
+    `UPDATE pharmacy_medicines SET sku=:sku,barcode=:barcode,name=:name,generic_name=:generic,composition=:composition,
       strength=:strength,dosage_form=:form,hsn_code=:hsn,gst_rate=:gst,mrp=:mrp,
       purchase_rate=:purchase,sale_rate=:sale,units_per_pack=:units,loose_unit_name=:loose,
       pack_unit_name=:pack,company_scheme_buy_qty=:buy,company_scheme_free_qty=:free,
       company_discount_percent=:discount,reorder_level=:reorder
      WHERE id=:id AND branch_id=:b`,
-    { id:Number(id), b, name:p.name, generic:p.genericName||null, composition:p.composition||null,
+    { id:Number(id), b, sku:p.sku, barcode:p.barcode||null, name:p.name, generic:p.genericName||null, composition:p.composition||null,
       strength:p.strength||null, form:p.dosageForm||null, hsn:p.hsnCode||null,
       gst:Number(p.gstRate||0), mrp:Number(p.mrp||0), purchase:Number(p.purchaseRate||0),
       sale:Number(p.saleRate||p.mrp||0), units:Number(p.unitsPerPack||1),
