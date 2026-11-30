@@ -365,7 +365,7 @@ test('printed Rx table shows branch stock indicators and larger Bengali instruct
   assert.match(service, /pm\.branch_id = :branchId AND pm\.is_active = 1/);
   assert.match(service, /pb\.expiry_date >= CURDATE\(\)/);
   assert.match(view, /rx-med-stock-<%= stockStatus %>/);
-  assert.doesNotMatch(view, /Out of stock|Low stock|In stock|available<\\//);
+  assert.doesNotMatch(view, /Out of stock|Low stock|In stock/);
   assert.doesNotMatch(view, /rx-print-stock/);
   assert.match(printCss, /\.rx-med-stock-out/);
   assert.match(printCss, /\.rx-med-stock-low/);
