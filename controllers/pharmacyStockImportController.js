@@ -1,6 +1,4 @@
 const importer = require('../services/pharmacyStockImportService');
-const fs = require('fs');
-const path = require('path');
 const { pool } = require('../config/database');
 const AppError = require('../utils/AppError');
 
@@ -10,15 +8,14 @@ async function page(req, res, next) {
       'SELECT id,source_name,report_date,row_count,created_count,updated_count,created_at FROM pharmacy_stock_imports WHERE branch_id=:branch ORDER BY id DESC LIMIT 20',
       { branch: req.user.branch_id }
     );
-    const defaultCsvPath = path.join(__dirname, '../public/downloads/near-expiry-stock-2026-11-26.csv');
-    const csv = fs.existsSync(defaultCsvPath) ? fs.readFileSync(defaultCsvPath, 'utf8') : '';
+    const csv = '';
     res.render('pharmacy/stock-import', { title: 'Opening Stock Import', imports, csv, preview: null, sourceName: 'M/S CHHAYABITHI PHARMACY — Near Expiry Stock 26/11/2026', reportDate: '2026-11-26' });
   } catch (err) { next(err); }
 }
 
 async function preview(req, res, next) {
   try {
-    const csv = String(req.body.csvData || '');
+    const csv = req.file ? req.file.buffer.toString('utf8') : String(req.body.csvData || '');
     const result = await importer.preview(csv, req.user.id);
     const [imports] = await pool.execute(
       'SELECT id,source_name,report_date,row_count,created_count,updated_count,created_at FROM pharmacy_stock_imports WHERE branch_id=:branch ORDER BY id DESC LIMIT 20',
