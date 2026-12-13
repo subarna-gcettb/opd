@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS pharmacy_stock_import_items (
   expiry_date_snapshot DATE NOT NULL,
   old_quantity DECIMAL(12,3) NOT NULL,
   imported_quantity DECIMAL(12,3) NOT NULL,
+  report_quantity DECIMAL(12,3) NOT NULL,
+  units_per_pack_snapshot DECIMAL(12,3) NOT NULL DEFAULT 1,
   quantity_delta DECIMAL(12,3) NOT NULL,
   mrp_snapshot DECIMAL(12,2) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
