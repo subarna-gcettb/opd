@@ -56,26 +56,38 @@ async function getBranch(userId) {
   return user.branch_id;
 }
 
+async function matchMedicine(db, branchId, name) {
+  const [exact] = await db.execute(
+    'SELECT id,name,purchase_rate,sale_rate,units_per_pack FROM pharmacy_medicines WHERE branch_id=:branch AND UPPER(TRIM(name))=UPPER(TRIM(:name))',
+    { branch: branchId, name }
+  );
+  if (exact.length === 1) return { medicine: exact[0], matchType: 'EXACT' };
+  if (exact.length > 1) return { medicine: null, ambiguous: true };
+  const [prefix] = await db.execute(
+    'SELECT id,name,purchase_rate,sale_rate,units_per_pack FROM pharmacy_medicines WHERE branch_id=:branch AND LEFT(UPPER(TRIM(name)),CHAR_LENGTH(TRIM(:name)))=UPPER(TRIM(:name)) ORDER BY name LIMIT 2',
+    { branch: branchId, name }
+  );
+  if (prefix.length === 1) return { medicine: prefix[0], matchType: 'UNIQUE_PREFIX' };
+  return { medicine: null, ambiguous: prefix.length > 1 };
+}
+
 async function preview(csv, userId) {
   const branchId = await getBranch(userId);
   const rows = parseCsv(csv);
   const result = [];
   for (const row of rows) {
-    const [medicines] = await pool.execute(
-      'SELECT id,name,purchase_rate,sale_rate,units_per_pack FROM pharmacy_medicines WHERE branch_id=:branch AND UPPER(TRIM(name))=UPPER(TRIM(:name))',
-      { branch: branchId, name: row.medicineName }
-    );
-    if (medicines.length !== 1) {
-      result.push({ ...row, status: medicines.length ? 'AMBIGUOUS_MEDICINE' : 'MEDICINE_NOT_FOUND', medicineId: null });
+    const match = await matchMedicine(pool, branchId, row.medicineName);
+    if (!match.medicine) {
+      result.push({ ...row, status: match.ambiguous ? 'AMBIGUOUS_MEDICINE' : 'MEDICINE_NOT_FOUND', medicineId: null });
       continue;
     }
-    const medicine = medicines[0];
+    const medicine = match.medicine;
     const [[batch]] = await pool.execute(
       'SELECT id,quantity,reserved_quantity,expiry_date,mrp FROM pharmacy_batches WHERE medicine_id=:medicine AND UPPER(TRIM(batch_number))=UPPER(TRIM(:batch))',
       { medicine: medicine.id, batch: row.batchNumber }
     );
     result.push({
-      ...row, medicineId: medicine.id, medicineNameMatched: medicine.name,
+      ...row, medicineId: medicine.id, medicineNameMatched: medicine.name, matchType: match.matchType,
       unitsPerPack: Number(medicine.units_per_pack || 1),
       targetBaseQuantity: Number((row.quantity * Number(medicine.units_per_pack || 1)).toFixed(3)),
       status: batch ? (String(batch.expiry_date).slice(0, 10) === row.expiryDate ? 'UPDATE' : 'EXPIRY_MISMATCH') : 'CREATE',
@@ -101,18 +113,15 @@ async function commit(csv, sourceName, reportDate, userId) {
     if (existingImport) return { duplicate: true, importId: existingImport.id, imported: 0 };
     const prepared = [];
     for (const row of rows) {
-      const [medicines] = await conn.execute(
-        'SELECT id,name,purchase_rate,sale_rate,units_per_pack FROM pharmacy_medicines WHERE branch_id=:branch AND UPPER(TRIM(name))=UPPER(TRIM(:name))',
-        { branch: branchId, name: row.medicineName }
-      );
-      if (medicines.length !== 1) throw new AppError('Cannot import row ' + row.rowNumber + ': medicine match is missing or ambiguous (' + row.medicineName + ').', 422);
-      const medicine = medicines[0];
+      const match = await matchMedicine(conn, branchId, row.medicineName);
+      if (!match.medicine) throw new AppError('Cannot import row ' + row.rowNumber + ': medicine match is missing or ambiguous (' + row.medicineName + ').', 422);
+      const medicine = match.medicine;
       const [[batch]] = await conn.execute(
         'SELECT id,quantity,reserved_quantity,expiry_date FROM pharmacy_batches WHERE medicine_id=:medicine AND UPPER(TRIM(batch_number))=UPPER(TRIM(:batch)) FOR UPDATE',
         { medicine: medicine.id, batch: row.batchNumber }
       );
       if (batch && String(batch.expiry_date).slice(0, 10) !== row.expiryDate) throw new AppError('Expiry mismatch for ' + row.medicineName + ' / ' + row.batchNumber + '. Resolve it before importing.', 422);
-      if (batch && Number(batch.reserved_quantity || 0) > Math.max(0, Number((row.quantity * Number(medicines[0].units_per_pack || 1)).toFixed(3)))) {
+      if (batch && Number(batch.reserved_quantity || 0) > Math.max(0, Number((row.quantity * Number(medicine.units_per_pack || 1)).toFixed(3)))) {
         throw new AppError('Existing reservations exceed the imported stock for ' + row.medicineName + ' / ' + row.batchNumber + '. Clear or reconcile reservations first.', 409);
       }
       prepared.push({ row, medicine, batch });
