@@ -149,7 +149,7 @@ async function commit(csv, sourceName, reportDate, userId) {
       );
       await conn.execute(
         'INSERT INTO pharmacy_stock_import_items(import_id,medicine_id,batch_id,medicine_name_snapshot,batch_number_snapshot,expiry_date_snapshot,old_quantity,imported_quantity,report_quantity,units_per_pack_snapshot,quantity_delta,mrp_snapshot) VALUES(:import,:medicine,:batch,:name,:batchNumber,:expiry,:old,:quantity,:reportQuantity,:unitsPerPack,:delta,:mrp)',
-        { import: job.insertId, medicine: medicine.id, batch: batchId, name: row.medicineName, batchNumber: row.batchNumber, expiry: row.expiryDate, old: oldQuantity, quantity: row.quantity, delta, mrp: row.mrp }
+        { import: job.insertId, medicine: medicine.id, batch: batchId, name: row.medicineName, batchNumber: row.batchNumber, expiry: row.expiryDate, old: oldQuantity, quantity: targetBaseQuantity, reportQuantity: row.quantity, unitsPerPack, delta, mrp: row.mrp }
       );
     }
     await conn.execute('UPDATE pharmacy_stock_imports SET created_count=:created,updated_count=:updated WHERE id=:id', { created: createdCount, updated: updatedCount, id: job.insertId });
