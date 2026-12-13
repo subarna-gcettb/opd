@@ -62,7 +62,7 @@ async function preview(csv, userId) {
   const result = [];
   for (const row of rows) {
     const [medicines] = await pool.execute(
-      'SELECT id,name,purchase_rate,sale_rate FROM pharmacy_medicines WHERE branch_id=:branch AND UPPER(TRIM(name))=UPPER(TRIM(:name))',
+      'SELECT id,name,purchase_rate,sale_rate,units_per_pack FROM pharmacy_medicines WHERE branch_id=:branch AND UPPER(TRIM(name))=UPPER(TRIM(:name))',
       { branch: branchId, name: row.medicineName }
     );
     if (medicines.length !== 1) {
@@ -76,6 +76,8 @@ async function preview(csv, userId) {
     );
     result.push({
       ...row, medicineId: medicine.id, medicineNameMatched: medicine.name,
+      unitsPerPack: Number(medicine.units_per_pack || 1),
+      targetBaseQuantity: Number((row.quantity * Number(medicine.units_per_pack || 1)).toFixed(3)),
       status: batch ? (String(batch.expiry_date).slice(0, 10) === row.expiryDate ? 'UPDATE' : 'EXPIRY_MISMATCH') : 'CREATE',
       batchId: batch ? batch.id : null, oldQuantity: batch ? Number(batch.quantity) : 0,
       reservedQuantity: batch ? Number(batch.reserved_quantity || 0) : 0,
@@ -100,7 +102,7 @@ async function commit(csv, sourceName, reportDate, userId) {
     const prepared = [];
     for (const row of rows) {
       const [medicines] = await conn.execute(
-        'SELECT id,name,purchase_rate,sale_rate FROM pharmacy_medicines WHERE branch_id=:branch AND UPPER(TRIM(name))=UPPER(TRIM(:name))',
+        'SELECT id,name,purchase_rate,sale_rate,units_per_pack FROM pharmacy_medicines WHERE branch_id=:branch AND UPPER(TRIM(name))=UPPER(TRIM(:name))',
         { branch: branchId, name: row.medicineName }
       );
       if (medicines.length !== 1) throw new AppError('Cannot import row ' + row.rowNumber + ': medicine match is missing or ambiguous (' + row.medicineName + ').', 422);
@@ -110,7 +112,7 @@ async function commit(csv, sourceName, reportDate, userId) {
         { medicine: medicine.id, batch: row.batchNumber }
       );
       if (batch && String(batch.expiry_date).slice(0, 10) !== row.expiryDate) throw new AppError('Expiry mismatch for ' + row.medicineName + ' / ' + row.batchNumber + '. Resolve it before importing.', 422);
-      if (batch && Number(batch.reserved_quantity || 0) > Math.max(0, row.quantity)) {
+      if (batch && Number(batch.reserved_quantity || 0) > Math.max(0, Number((row.quantity * Number(medicines[0].units_per_pack || 1)).toFixed(3)))) {
         throw new AppError('Existing reservations exceed the imported stock for ' + row.medicineName + ' / ' + row.batchNumber + '. Clear or reconcile reservations first.', 409);
       }
       prepared.push({ row, medicine, batch });
@@ -122,19 +124,21 @@ async function commit(csv, sourceName, reportDate, userId) {
     let createdCount = 0, updatedCount = 0;
     for (const item of prepared) {
       const { row, medicine, batch } = item;
+      const unitsPerPack = Number(medicine.units_per_pack || 1);
+      const targetBaseQuantity = Number((row.quantity * unitsPerPack).toFixed(3));
       let batchId, oldQuantity = 0;
       if (batch) {
         batchId = batch.id; oldQuantity = Number(batch.quantity);
-        await conn.execute('UPDATE pharmacy_batches SET quantity=:quantity,mrp=:mrp WHERE id=:id', { quantity: row.quantity, mrp: row.mrp, id: batchId });
+        await conn.execute('UPDATE pharmacy_batches SET quantity=:quantity,mrp=:mrp WHERE id=:id', { quantity: targetBaseQuantity, mrp: row.mrp, id: batchId });
         updatedCount += 1;
       } else {
         const [created] = await conn.execute(
           'INSERT INTO pharmacy_batches(medicine_id,batch_number,expiry_date,purchase_rate,mrp,sale_rate,quantity) VALUES(:medicine,:batch,:expiry,:purchaseRate,:mrp,:saleRate,:quantity)',
-          { medicine: medicine.id, batch: row.batchNumber, expiry: row.expiryDate, purchaseRate: Number(medicine.purchase_rate || 0), mrp: row.mrp, saleRate: Number(medicine.sale_rate || row.mrp), quantity: row.quantity }
+          { medicine: medicine.id, batch: row.batchNumber, expiry: row.expiryDate, purchaseRate: Number(medicine.purchase_rate || 0), mrp: row.mrp, saleRate: Number(medicine.sale_rate || row.mrp), quantity: targetBaseQuantity }
         );
         batchId = created.insertId; createdCount += 1;
       }
-      const delta = Number((row.quantity - oldQuantity).toFixed(3));
+      const delta = Number((targetBaseQuantity - oldQuantity).toFixed(3));
       const [[ledger]] = await conn.execute(
         'SELECT COALESCE(SUM(quantity),0) balance FROM pharmacy_stock_ledger WHERE branch_id=:branch AND medicine_id=:medicine',
         { branch: branchId, medicine: medicine.id }
