@@ -148,7 +148,7 @@ async function commit(csv, sourceName, reportDate, userId) {
         { branch: branchId, medicine: medicine.id, batch: batchId, reference: job.insertId, delta, balance: Number(ledger.balance) + delta, reason: 'Opening balance imported from ' + String(sourceName || 'stock report').slice(0, 170), user: userId }
       );
       await conn.execute(
-        'INSERT INTO pharmacy_stock_import_items(import_id,medicine_id,batch_id,medicine_name_snapshot,batch_number_snapshot,expiry_date_snapshot,old_quantity,imported_quantity,quantity_delta,mrp_snapshot) VALUES(:import,:medicine,:batch,:name,:batchNumber,:expiry,:old,:quantity,:delta,:mrp)',
+        'INSERT INTO pharmacy_stock_import_items(import_id,medicine_id,batch_id,medicine_name_snapshot,batch_number_snapshot,expiry_date_snapshot,old_quantity,imported_quantity,report_quantity,units_per_pack_snapshot,quantity_delta,mrp_snapshot) VALUES(:import,:medicine,:batch,:name,:batchNumber,:expiry,:old,:quantity,:reportQuantity,:unitsPerPack,:delta,:mrp)',
         { import: job.insertId, medicine: medicine.id, batch: batchId, name: row.medicineName, batchNumber: row.batchNumber, expiry: row.expiryDate, old: oldQuantity, quantity: row.quantity, delta, mrp: row.mrp }
       );
     }
