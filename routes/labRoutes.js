@@ -76,6 +76,7 @@ router.get('/accounting',requirePermission('lab.accounting.view'),asyncHandler(l
 router.post('/expenses',requirePermission('lab.accounting.manage'),csrfProtection,asyncHandler(labController.createExpense));
 router.get('/export.csv',requirePermission('lab.data.export'),asyncHandler(labController.exportCsv));
 
+router.post('/tests/options/:kind',requirePermission('lab.manage'),csrfProtection,asyncHandler(labController.createTestOption));
 router.get('/tests',requirePermission('lab.view'),asyncHandler(labController.tests));
 router.get('/tests/new',requirePermission('lab.manage'),asyncHandler(labController.showTestForm));
 router.get('/tests/:id/edit',requirePermission('lab.manage'),asyncHandler(labController.showTestForm));
