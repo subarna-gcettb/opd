@@ -1,0 +1,12 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h4 class="mb-1">Report Format Sheets</h4><div class="text-muted small">Configure printable A4 report layouts for the complete laboratory and diagnostic catalogue.</div></div>
+  <a href="/lab/tests" class="btn btn-outline-secondary btn-sm">Test Master</a>
+</div>
+<div class="alert alert-info small">Templates are created for every catalogue test. Clinical parameters, units, reference intervals, formulas and interpretations must be entered and approved by the laboratory before a report is released.</div>
+<form method="GET" class="card card-body mb-3"><div class="row g-2">
+<div class="col-md-7"><input class="form-control" name="q" value="<%= filters.q||'' %>" placeholder="Search test name or code"></div>
+<div class="col-md-3"><select class="form-select" name="status"><option value="">All approval statuses</option><% ['DRAFT','PENDING_REVIEW','APPROVED'].forEach(function(x){ %><option value="<%= x %>" <%= filters.status===x?'selected':'' %>><%= x.replace('_',' ') %></option><% }) %></select></div>
+<div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div></div></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Test</th><th>Test type</th><th>Report family</th><th>Configured fields</th><th>Approval</th><th></th></tr></thead><tbody>
+<% templates.forEach(function(t){ %><tr><td><strong><%= t.name %></strong><div class="small text-muted"><%= t.code %></div></td><td><%= t.test_type %></td><td><%= t.layout_type.replace('_',' ') %></td><td><%= Number(t.parameter_count||0) %></td><td><span class="badge <%= t.approval_status==='APPROVED'?'text-bg-success':t.approval_status==='PENDING_REVIEW'?'text-bg-warning':'text-bg-secondary' %>"><%= t.approval_status.replace('_',' ') %></span></td><td><a class="btn btn-sm btn-outline-primary" href="/lab/report-templates/<%= t.id %>">Configure</a></td></tr><% }) %>
+<% if(!templates.length){ %><tr><td colspan="6" class="text-center text-muted py-4">No tests found.</td></tr><% } %></tbody></table></div></div>
