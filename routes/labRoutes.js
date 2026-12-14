@@ -6,8 +6,33 @@ const {requirePermission}=require('../middleware/roles');
 const {csrfProtection}=require('../middleware/csrf');
 const asyncHandler=require('../utils/asyncHandler');
 const {labReportUpload}=require('../utils/labReportUpload');
+const {pool}=require('../config/database');
+const AppError=require('../utils/AppError');
 
 router.use(requireAuth);
+
+// Some hospital-wide ADMIN / SUPER_ADMIN accounts are intentionally not tied
+// to a branch. Resolve the Chhayabithi lab's branch for lab administration,
+// but only for users who already have lab.manage permission. Never guess when
+// the installation has multiple laboratories and no canonical CHB-LAB centre.
+router.use(asyncHandler(async(req,res,next)=>{
+  if(req.user.branch_id || !req.user.permissions.includes('lab.manage')) return next();
+
+  const [[canonicalLab]]=await pool.execute(
+    "SELECT branch_id FROM laboratories WHERE code='CHB-LAB' AND is_active=1 AND deleted_at IS NULL ORDER BY id LIMIT 1"
+  );
+  if(canonicalLab){
+    req.user.branch_id=canonicalLab.branch_id;
+    return next();
+  }
+
+  const [activeLabs]=await pool.execute(
+    'SELECT DISTINCT branch_id FROM laboratories WHERE is_active=1 AND deleted_at IS NULL'
+  );
+  if(activeLabs.length===1) req.user.branch_id=activeLabs[0].branch_id;
+  if(!req.user.branch_id) return next(new AppError('Your account is not assigned to a laboratory branch. Ask the hospital administrator to assign a branch.',403));
+  return next();
+}));
 
 router.get('/',requirePermission('lab.view'),asyncHandler(labController.dashboard));
 router.get('/orders',requirePermission('lab.view'),asyncHandler(labController.orders));
