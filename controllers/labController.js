@@ -104,6 +104,9 @@ async function printReport(req,res,next){try{
   const data=await labService.getResult(req.params.id);if(!data)throw new AppError('Report not found',404);if(!req.user.roles.includes('SUPER_ADMIN')&&Number(data.result.branch_id)!==Number(req.user.branch_id))throw new AppError('You do not have access to this laboratory branch',403);
   if(data.result.status!=='RELEASED'&&!req.user.permissions.includes('lab.result.release'))throw new AppError('Report has not been released',403);
   const settings=await labSmartService.getSettings(branchId(req));
+  await pool.execute("INSERT INTO lab_report_templates (test_id,layout_type,report_title,approval_status) VALUES (:testId,'PARAMETER_TABLE',:title,'PENDING_REVIEW') ON DUPLICATE KEY UPDATE test_id=VALUES(test_id)",{testId:data.result.test_id,title:data.result.test_name_snapshot});
+  const [[reportTemplate]]=await pool.execute('SELECT * FROM lab_report_templates WHERE test_id=:testId',{testId:data.result.test_id});
+  if(reportTemplate&&typeof reportTemplate.sections_json==='string'){try{reportTemplate.sections_json=JSON.parse(reportTemplate.sections_json);}catch(_){reportTemplate.sections_json=[];}}
   let qrDataUri=null,barcodeDataUri=null,shareUrl=null;
   const barcode=await bwipjs.toBuffer({bcid:'code128',text:data.result.order_code,scale:2,height:12,includetext:true});
   barcodeDataUri='data:image/png;base64,'+barcode.toString('base64');
@@ -113,7 +116,7 @@ async function printReport(req,res,next){try{
     const png=await bwipjs.toBuffer({bcid:'qrcode',text:shareUrl,scale:4,padding:1});
     qrDataUri='data:image/png;base64,'+png.toString('base64');
   }
-  res.render('print/lab-report',{layout:'layouts/blank',title:'Laboratory Report',...data,settings,qrDataUri,barcodeDataUri,shareUrl});
+  res.render('print/lab-report',{layout:'layouts/blank',title:'Laboratory Report',...data,settings,reportTemplate,qrDataUri,barcodeDataUri,shareUrl});
 }catch(err){next(err);}}
 
 async function downloadReportFile(req,res,next){try{
