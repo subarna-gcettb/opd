@@ -33,7 +33,7 @@
     </div>
     <div class="table-responsive">
       <table class="table align-middle mb-0">
-        <thead><tr><th>Parameter</th><th style="min-width:190px">Result</th><th>Unit</th><th>Reference</th><th>Remarks</th></tr></thead>
+        <thead><tr><th>Parameter</th><th style="min-width:190px">Result / calculated value</th><th>Unit</th><th>Reference</th><th>Remarks</th></tr></thead>
         <tbody>
           <% if(!test.parameters.length){ %>
             <tr><td colspan="5" class="text-muted">No template fields are configured. Enter the finding in Overall result / summary and attach a signed report if required.</td></tr>
@@ -46,7 +46,10 @@
                 <input type="hidden" name="parameterIds" value="<%= p.id %>">
               </td>
               <td>
-                <% if(p.data_type==='POSITIVE_NEGATIVE'){ %>
+                <% if(p.formula_expression){ %>
+                  <input type="text" class="form-control bg-light" value="<%= currentValue %>" readonly aria-label="Automatically calculated result for <%= p.name %>">
+                  <div class="form-text"><span class="badge text-bg-info">Auto-calculated</span> Formula: <code><%= p.formula_expression %></code>. This value is recalculated when you save the report.</div>
+                <% } else if(p.data_type==='POSITIVE_NEGATIVE'){ %>
                   <select class="form-select" name="values[<%= p.id %>]" <%= locked?'disabled':'' %>>
                     <option value="">Select result</option>
                     <% ['Positive','Negative','Equivocal','Detected','Not detected'].forEach(function(option){ %>
