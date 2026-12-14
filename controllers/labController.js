@@ -132,11 +132,45 @@ async function tests(req,res,next){try{
 }catch(err){next(err);}}
 
 async function showTestForm(req,res,next){try{
+  const branch=branchId(req);
   const test=req.params.id?await labService.getTest(req.params.id):null;
-  const [sections]=await pool.execute('SELECT id,name FROM lab_sections WHERE laboratory_id=(SELECT id FROM laboratories WHERE branch_id=:branchId AND is_active=1 LIMIT 1) AND is_active=1 ORDER BY name',{branchId:branchId(req)});
-  const [categories]=await pool.execute('SELECT id,name FROM lab_test_categories WHERE laboratory_id=(SELECT id FROM laboratories WHERE branch_id=:branchId AND is_active=1 LIMIT 1) AND is_active=1 ORDER BY sort_order,name',{branchId:branchId(req)});
-  res.render('lab/test-form',{title:test?'Edit Laboratory Test':'Add Laboratory Test',test,sections,categories});
+  const [[lab]]=await pool.execute('SELECT id FROM laboratories WHERE branch_id=:branchId AND is_active=1 AND deleted_at IS NULL ORDER BY id LIMIT 1',{branchId:branch});
+  if(!lab)throw new AppError('No active laboratory/diagnostic centre is configured',409);
+  const [sections]=await pool.execute('SELECT id,name FROM lab_sections WHERE laboratory_id=:labId AND is_active=1 ORDER BY name',{labId:lab.id});
+  const [categories]=await pool.execute('SELECT id,name FROM lab_test_categories WHERE laboratory_id=:labId AND is_active=1 AND deleted_at IS NULL ORDER BY sort_order,name',{labId:lab.id});
+  const [specimenTypes]=await pool.execute('SELECT id,name FROM lab_specimen_types WHERE laboratory_id=:labId AND is_active=1 ORDER BY name',{labId:lab.id});
+  const [methodologies]=await pool.execute('SELECT id,name FROM lab_methodologies WHERE laboratory_id=:labId AND is_active=1 ORDER BY name',{labId:lab.id});
+  res.render('lab/test-form',{title:test?'Edit Laboratory Test':'Add Laboratory Test',test,sections,categories,specimenTypes,methodologies});
 }catch(err){next(err);}}
+
+async function createTestOption(req,res,next){try{
+  const branch=branchId(req);
+  const kind=String(req.params.kind||'').toLowerCase();
+  const name=String(req.body.name||'').trim().replace(/\\s+/g,' ');
+  if(!['categories','specimens','methods'].includes(kind))throw new AppError('Unsupported test option type',404);
+  if(name.length<1||name.length>180)throw new AppError('Enter a name between 1 and 180 characters',422);
+  const [[lab]]=await pool.execute('SELECT id FROM laboratories WHERE branch_id=:branchId AND is_active=1 AND deleted_at IS NULL ORDER BY id LIMIT 1',{branchId:branch});
+  if(!lab)throw new AppError('No active laboratory/diagnostic centre is configured',409);
+  let row;
+  if(kind==='categories'){
+    const [[existing]]=await pool.execute('SELECT id,name FROM lab_test_categories WHERE laboratory_id=:labId AND LOWER(name)=LOWER(:name) AND is_active=1 AND deleted_at IS NULL LIMIT 1',{labId:lab.id,name});
+    if(existing)return res.json({id:existing.id,name:existing.name,existing:true});
+    const code='CUSTOM-'+Date.now().toString(36).toUpperCase();
+    const [insert]=await pool.execute('INSERT INTO lab_test_categories (laboratory_id,code,name,sort_order,is_active) VALUES (:labId,:code,:name,0,1)',{labId:lab.id,code,name});
+    row={id:insert.insertId,name};
+  }else{
+    const table=kind==='specimens'?'lab_specimen_types':'lab_methodologies';
+    const [[existing]]=await pool.execute('SELECT id,name FROM '+table+' WHERE laboratory_id=:labId AND LOWER(name)=LOWER(:name) AND is_active=1 LIMIT 1',{labId:lab.id,name});
+    if(existing)return res.json({id:existing.id,name:existing.name,existing:true});
+    const [insert]=await pool.execute('INSERT INTO '+table+' (laboratory_id,name,is_active) VALUES (:labId,:name,1)',{labId:lab.id,name});
+    row={id:insert.insertId,name};
+  }
+  res.status(201).json(row);
+}catch(err){
+  if(err instanceof AppError)return res.status(err.statusCode||422).json({error:err.message});
+  if(err.code==='ER_DUP_ENTRY')return res.status(409).json({error:'This option already exists.'});
+  next(err);
+}}
 
 async function saveTest(req,res,next){try{
   let id=Number(req.params.id||0);if(id)await labService.updateTest(id,req.body,req.user.id);else id=await labService.createTest(branchId(req),req.body,req.user.id);
@@ -308,4 +342,4 @@ async function saveTpaClaim(req,res,next){try{
   res.redirect('/lab/orders/'+req.params.id);
 }catch(err){if(err instanceof AppError){req.flash('errors',[{message:err.message}]);return res.redirect('/lab/orders/'+req.params.id);}next(err);}}
 
-module.exports={dashboard,orders,showNewOrder,createOrder,orderDetail,printBill,printSampleLabel,collectSample,receiveSample,rejectSample,resultForm,saveResult,viewResult,verifyResult,releaseResult,attachFile,printReport,downloadReportFile,tests,showTestForm,saveTest,cancelOrder,packages,packageForm,savePackage,accounting,createExpense,recordPayment,exportCsv,shareOrder,shareResult,emailReport,settings,saveSettings,reviewBuilder,saveTpaClaim,assignHomeCollection,staff,saveStaff};
+module.exports={dashboard,orders,showNewOrder,createOrder,orderDetail,printBill,printSampleLabel,collectSample,receiveSample,rejectSample,resultForm,saveResult,viewResult,verifyResult,releaseResult,attachFile,printReport,downloadReportFile,tests,showTestForm,createTestOption,saveTest,cancelOrder,packages,packageForm,savePackage,accounting,createExpense,recordPayment,exportCsv,shareOrder,shareResult,emailReport,settings,saveSettings,reviewBuilder,saveTpaClaim,assignHomeCollection,staff,saveStaff};
