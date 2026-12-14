@@ -22,7 +22,7 @@ test('branchless lab administrators get a safe canonical lab branch context', ()
   const root = path.join(__dirname, '..');
   const routes = fs.readFileSync(path.join(root, 'routes/labRoutes.js'), 'utf8');
 
-  assert.match(routes, /!req\.user\.branch_id \|\| !req\.user\.permissions\.includes\('lab\.manage'\)/);
+  assert.ok(routes.includes("if(req.user.branch_id || !req.user.permissions.includes('lab.manage'))"));
   assert.match(routes, /code='CHB-LAB'/);
   assert.match(routes, /SELECT DISTINCT branch_id FROM laboratories/);
   assert.match(routes, /activeLabs\.length===1/);
