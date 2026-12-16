@@ -58,14 +58,22 @@
         <label class="form-label">Specialisation</label>
         <input type="text" name="specialisation" class="form-control">
       </div>
-      <div class="col-md-6">
-        <label class="form-label">Departments</label>
-        <input type="hidden" name="departmentIds" value=""><select name="departmentIds" class="form-select" multiple size="5" aria-describedby="doctorDepartmentsHelp">
+      <div class="col-12">
+        <label class="form-label fw-semibold">Departments</label>
+        <input type="hidden" name="departmentIds" value="">
+        <div class="row g-2 border rounded p-3 mx-0" role="group" aria-label="Select doctor departments" aria-describedby="doctorDepartmentsHelp">
           <% departments.forEach(function(d) { %>
-            <option value="<%= d.id %>" <%= (Array.isArray(formData.departmentIds) ? formData.departmentIds : (formData.departmentId ? [formData.departmentId] : [])).map(String).includes(String(d.id)) ? 'selected' : '' %>><%= d.name %></option>
+            <div class="col-sm-6 col-lg-4">
+              <label class="form-check d-flex align-items-center gap-2 p-2 border rounded h-100">
+                <input class="form-check-input mt-0" type="checkbox" name="departmentIds" value="<%= d.id %>"
+                  <%= (Array.isArray(formData.departmentIds) ? formData.departmentIds : (formData.departmentIds ? [formData.departmentIds] : (formData.departmentId ? [formData.departmentId] : []))).map(String).includes(String(d.id)) ? 'checked' : '' %>>
+                <span class="form-check-label"><%= d.name %></span>
+              </label>
+            </div>
           <% }) %>
-        </select>
-        <div class="form-text" id="doctorDepartmentsHelp">Select one or more departments. Use Ctrl (Windows/Linux) or Cmd (Mac) to select multiple departments.</div>
+          <% if (!departments.length) { %><div class="col-12 text-muted small">No active departments are available.</div><% } %>
+        </div>
+        <div class="form-text" id="doctorDepartmentsHelp">Tick every department where this doctor will provide consultations. You can select as many as needed.</div>
       </div>
       <div class="col-md-3">
         <label class="form-label">Branch *</label>
