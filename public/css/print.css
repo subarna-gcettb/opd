@@ -310,3 +310,16 @@ body.print-doc {
     flex:1 1 auto;
   }
 }
+
+
+/* Keep patient age/gender and phone number prominent on both blank-prescription stationery modes. */
+.blank-prescription-demographic,
+.blank-prescription-demographic strong {
+  font-weight: 800 !important;
+}
+@media print {
+  .blank-prescription-demographic,
+  .blank-prescription-demographic strong {
+    font-weight: 800 !important;
+  }
+}
