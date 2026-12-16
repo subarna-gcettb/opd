@@ -10,7 +10,10 @@ async function home(req, res, next) {
     const [liveSummary, [doctors], [departments], blogs] = await Promise.all([
       liveOpdService.getPublicSummary(),
       pool.execute(
-        `SELECT u.name, d.specialisation, d.qualification, dept.name AS department_name
+        `SELECT u.name, d.specialisation, d.qualification,
+                COALESCE((SELECT GROUP_CONCAT(DISTINCT dept2.name ORDER BY dept2.name SEPARATOR ', ')
+                  FROM doctor_departments dd2 JOIN departments dept2 ON dept2.id=dd2.department_id
+                  WHERE dd2.doctor_id=d.id), dept.name) AS department_name
          FROM doctors d JOIN users u ON u.id = d.user_id
          LEFT JOIN departments dept ON dept.id = d.department_id
          WHERE d.deleted_at IS NULL AND d.is_active = 1 ORDER BY u.name LIMIT 6`
