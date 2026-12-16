@@ -10,7 +10,7 @@ MySQL 8+, InnoDB, utf8mb4. Full DDL: `database/schema.sql` (also mirrored as `da
 
 **Patients**: `patients`, `patient_addresses` (1:1), `patient_medical_profiles` (1:1)
 
-**Doctors**: `doctors`, `doctor_schedule_templates` (recurring weekly availability), `doctor_schedule_exceptions` (leave/holiday/special hours)
+**Doctors**: `doctors`, `doctor_departments` (many-to-many department assignments), `doctor_schedule_templates` (recurring weekly availability), `doctor_schedule_exceptions` (leave/holiday/special hours)
 
 **Appointments/Visits**: `appointments`, `appointment_history` (append-only), `opd_visits`
 
