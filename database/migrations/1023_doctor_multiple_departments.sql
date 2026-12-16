@@ -15,6 +15,6 @@ CREATE TABLE IF NOT EXISTS doctor_departments (
 INSERT INTO doctor_departments (doctor_id, department_id)
 SELECT d.id, d.department_id
 FROM doctors d
-JOIN departments dept ON dept.id = d.department_id AND dept.is_active = 1
+JOIN departments dept ON dept.id = d.department_id
 WHERE d.department_id IS NOT NULL
 ON DUPLICATE KEY UPDATE doctor_id = VALUES(doctor_id);
