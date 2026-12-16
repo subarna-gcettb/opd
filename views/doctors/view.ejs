@@ -57,14 +57,22 @@
           <label class="form-label">Specialisation</label>
           <input type="text" name="specialisation" class="form-control" value="<%= doctor.specialisation || '' %>">
         </div>
-        <div class="col-md-6">
-          <label class="form-label">Assigned Departments</label>
-          <input type="hidden" name="departmentIds" value=""><select name="departmentIds" class="form-select" multiple size="5" aria-describedby="doctorDepartmentsHelp">
+        <div class="col-12">
+          <label class="form-label fw-semibold">Assigned Departments</label>
+          <input type="hidden" name="departmentIds" value="">
+          <div class="row g-2 border rounded p-3 mx-0" role="group" aria-label="Manage doctor department assignments" aria-describedby="doctorDepartmentsHelp">
             <% departments.forEach(function(d) { %>
-              <option value="<%= d.id %>" <%= assignedDepartments.some(function(x) { return Number(x.id) === Number(d.id); }) ? 'selected' : '' %>><%= d.name %></option>
+              <div class="col-sm-6 col-lg-4">
+                <label class="form-check d-flex align-items-center gap-2 p-2 border rounded h-100">
+                  <input class="form-check-input mt-0" type="checkbox" name="departmentIds" value="<%= d.id %>"
+                    <%= assignedDepartments.some(function(x) { return Number(x.id) === Number(d.id); }) ? 'checked' : '' %>>
+                  <span class="form-check-label"><%= d.name %></span>
+                </label>
+              </div>
             <% }) %>
-          </select>
-          <div class="form-text" id="doctorDepartmentsHelp">Select all departments where this doctor provides consultations. Use Ctrl (Windows/Linux) or Cmd (Mac) for multiple selections.</div>
+            <% if (!departments.length) { %><div class="col-12 text-muted small">No active departments are available.</div><% } %>
+          </div>
+          <div class="form-text" id="doctorDepartmentsHelp">Tick all departments where this doctor provides consultations. Untick a department to remove the assignment.</div>
         </div>
         <div class="col-md-2">
           <label class="form-label">Experience (yrs)</label>
