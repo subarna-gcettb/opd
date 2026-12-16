@@ -128,8 +128,12 @@ async function bookAppointment(payload, actorUserId) {
     if (Number(doctor.branch_id) !== Number(branchId)) {
       throw new AppError('Selected doctor does not belong to this branch.', 422);
     }
-    if (Number(doctor.department_id) !== Number(departmentId)) {
-      throw new AppError('Selected doctor does not belong to the selected department.', 422);
+    const [[departmentAssignment]] = await conn.execute(
+      'SELECT doctor_id FROM doctor_departments WHERE doctor_id=:doctorId AND department_id=:departmentId LIMIT 1',
+      { doctorId, departmentId }
+    );
+    if (!departmentAssignment) {
+      throw new AppError('Selected doctor is not assigned to the selected department.', 422);
     }
 
     // Server-side slot validation (never trust the client).
