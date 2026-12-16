@@ -58,12 +58,14 @@
         <label class="form-label">Specialisation</label>
         <input type="text" name="specialisation" class="form-control">
       </div>
-      <div class="col-md-3">
-        <label class="form-label">Department</label>
-        <select name="departmentId" class="form-select">
-          <option value="">Select</option>
-          <% departments.forEach(function(d) { %><option value="<%= d.id %>"><%= d.name %></option><% }) %>
+      <div class="col-md-6">
+        <label class="form-label">Departments</label>
+        <select name="departmentIds" class="form-select" multiple size="5" aria-describedby="doctorDepartmentsHelp">
+          <% departments.forEach(function(d) { %>
+            <option value="<%= d.id %>" <%= (Array.isArray(formData.departmentIds) ? formData.departmentIds : (formData.departmentId ? [formData.departmentId] : [])).map(String).includes(String(d.id)) ? 'selected' : '' %>><%= d.name %></option>
+          <% }) %>
         </select>
+        <div class="form-text" id="doctorDepartmentsHelp">Select one or more departments. Use Ctrl (Windows/Linux) or Cmd (Mac) to select multiple departments.</div>
       </div>
       <div class="col-md-3">
         <label class="form-label">Branch *</label>
