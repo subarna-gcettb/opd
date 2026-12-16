@@ -41,14 +41,17 @@ async function getStaffBoard(date = todayStr()) {
   const weekday = new Date(`${date}T00:00:00`).getDay();
 
   const [scheduledDoctors] = await pool.execute(
-    `SELECT DISTINCT d.id AS doctor_id, u.name AS doctor_name, dept.name AS department_name,
+    `SELECT DISTINCT d.id AS doctor_id, u.name AS doctor_name,
+            COALESCE((SELECT GROUP_CONCAT(DISTINCT dept2.name ORDER BY dept2.name SEPARATOR ', ')
+              FROM doctor_departments dd2 JOIN departments dept2 ON dept2.id=dd2.department_id
+              WHERE dd2.doctor_id=d.id), legacy_dept.name) AS department_name,
             dst.start_time, dst.end_time
      FROM doctor_schedule_templates dst
      JOIN doctors d ON d.id = dst.doctor_id AND d.deleted_at IS NULL AND d.is_active = 1
      JOIN users u ON u.id = d.user_id
-     LEFT JOIN departments dept ON dept.id = d.department_id
+     LEFT JOIN departments legacy_dept ON legacy_dept.id = d.department_id
      WHERE dst.weekday = :weekday AND dst.is_active = 1
-     ORDER BY dept.name, u.name`,
+     ORDER BY department_name, u.name`,
     { weekday }
   );
 
