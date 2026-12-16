@@ -116,3 +116,16 @@
     font-size: 13px;
   }
 }
+
+
+/* Emphasize the requested patient identifiers on OPD prescriptions. */
+.rx-patient-demographic,
+.rx-patient-demographic strong {
+  font-weight: 800 !important;
+}
+@media print {
+  .rx-patient-demographic,
+  .rx-patient-demographic strong {
+    font-weight: 800 !important;
+  }
+}
