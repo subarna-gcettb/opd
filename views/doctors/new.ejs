@@ -60,7 +60,7 @@
       </div>
       <div class="col-md-6">
         <label class="form-label">Departments</label>
-        <select name="departmentIds" class="form-select" multiple size="5" aria-describedby="doctorDepartmentsHelp">
+        <input type="hidden" name="departmentIds" value=""><select name="departmentIds" class="form-select" multiple size="5" aria-describedby="doctorDepartmentsHelp">
           <% departments.forEach(function(d) { %>
             <option value="<%= d.id %>" <%= (Array.isArray(formData.departmentIds) ? formData.departmentIds : (formData.departmentId ? [formData.departmentId] : [])).map(String).includes(String(d.id)) ? 'selected' : '' %>><%= d.name %></option>
           <% }) %>
