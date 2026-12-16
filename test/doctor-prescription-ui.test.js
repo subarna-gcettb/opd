@@ -448,3 +448,27 @@ test('blank prescription letterhead modes use the same complete age, vitals and 
   assert.match(view, /blank-prescription-preprinted-space/);
   assert.match(css, /\.blank-prescription-visit-meta/);
 });
+
+
+test('doctors can be assigned to multiple departments and booking enforces the selected assignment', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '..', 'database', 'migrations', '1023_doctor_multiple_departments.sql'), 'utf8');
+  const service = fs.readFileSync(path.join(__dirname, '..', 'services', 'doctorService.js'), 'utf8');
+  const opd = fs.readFileSync(path.join(__dirname, '..', 'services', 'opdService.js'), 'utf8');
+  const createView = fs.readFileSync(path.join(__dirname, '..', 'views', 'doctors', 'new.ejs'), 'utf8');
+  const profileView = fs.readFileSync(path.join(__dirname, '..', 'views', 'doctors', 'view.ejs'), 'utf8');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS doctor_departments/);
+  assert.match(migration, /INSERT INTO doctor_departments[\\s\\S]*?SELECT d\\.id, d\\.department_id/);
+  assert.match(service, /normalizeAndValidateDepartmentIds/);
+  assert.match(service, /replaceDoctorDepartments/);
+  assert.match(service, /EXISTS \\([\\s\\S]*?doctor_departments/);
+  assert.match(createView, /name="departmentIds" class="form-select" multiple/);
+  assert.match(profileView, /name="departmentIds" class="form-select" multiple/);
+  assert.match(opd, /SELECT doctor_id FROM doctor_departments WHERE doctor_id=:doctorId AND department_id=:departmentId/);
+});
+
+test('doctor templates compile with multi-department selectors', () => {
+  for (const relative of ['views/doctors/new.ejs', 'views/doctors/view.ejs']) {
+    const file = path.join(__dirname, '..', relative);
+    assert.doesNotThrow(() => ejs.compile(fs.readFileSync(file, 'utf8'), { filename: file }), relative);
+  }
+});
