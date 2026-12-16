@@ -461,8 +461,12 @@ test('doctors can be assigned to multiple departments and booking enforces the s
   assert.match(service, /normalizeAndValidateDepartmentIds/);
   assert.match(service, /replaceDoctorDepartments/);
   assert.match(service, /EXISTS \([\s\S]*?doctor_departments/);
-  assert.match(createView, /name="departmentIds" class="form-select" multiple/);
-  assert.match(profileView, /name="departmentIds" class="form-select" multiple/);
+  assert.match(createView, /type="checkbox" name="departmentIds"/);
+  assert.match(profileView, /type="checkbox" name="departmentIds"/);
+  assert.match(createView, /Tick every department/);
+  assert.match(profileView, /Untick a department to remove the assignment/);
+  assert.match(createView, /type="hidden" name="departmentIds" value=""/);
+  assert.match(profileView, /type="hidden" name="departmentIds" value=""/);
   assert.match(opd, /SELECT doctor_id FROM doctor_departments WHERE doctor_id=:doctorId AND department_id=:departmentId/);
 });
 
