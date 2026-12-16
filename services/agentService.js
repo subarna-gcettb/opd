@@ -132,8 +132,11 @@ async function getReferralProviders() { return referralService.listActiveProvide
 async function getBookingContext(branchId) {
   const [departments] = await pool.execute('SELECT id,name FROM departments WHERE is_active=1 ORDER BY name');
   const [doctors] = await pool.execute(
-    `SELECT d.id,u.name AS doctor_name,d.department_id,d.consultation_fee
+    `SELECT d.id,u.name AS doctor_name,d.department_id,d.consultation_fee,
+       (SELECT GROUP_CONCAT(DISTINCT dd.department_id ORDER BY dd.department_id) FROM doctor_departments dd WHERE dd.doctor_id=d.id) AS department_ids,
+       COALESCE((SELECT GROUP_CONCAT(DISTINCT dept.name ORDER BY dept.name SEPARATOR ', ') FROM doctor_departments dd JOIN departments dept ON dept.id=dd.department_id WHERE dd.doctor_id=d.id), legacy_dept.name) AS department_names
      FROM doctors d JOIN users u ON u.id=d.user_id
+     LEFT JOIN departments legacy_dept ON legacy_dept.id=d.department_id
      WHERE d.branch_id=:branchId AND d.is_active=1 AND d.deleted_at IS NULL ORDER BY u.name`,
     { branchId }
   );
