@@ -36,3 +36,13 @@ test('OTP issuance only invalidates older codes after email delivery succeeds', 
   const authConfig = fs.readFileSync(path.join(root, 'config/auth.js'), 'utf8');
   assert.match(authConfig, /otpResendCooldownSeconds:\s*Number\(process\.env\.OTP_RESEND_COOLDOWN_SECONDS\)/);
 });
+
+
+test('login password field has an accessible show and hide toggle', () => {
+  const view = fs.readFileSync(path.join(root, 'views/auth/login.ejs'), 'utf8');
+  assert.match(view, /id="loginPassword" type="password" name="password"/);
+  assert.match(view, /id="toggleLoginPassword"[^>]*aria-label="Show password"/);
+  assert.match(view, /passwordInput\.type = showing \? 'text' : 'password'/);
+  assert.match(view, /toggleButton\.textContent = showing \? 'Hide' : 'Show'/);
+  assert.match(view, /toggleButton\.setAttribute\('aria-pressed', String\(showing\)\)/);
+});
