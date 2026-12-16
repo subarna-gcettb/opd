@@ -49,9 +49,9 @@
 
     <div class="blank-prescription-patient">
       <strong>Patient Name: <%= appointment.patient_name %></strong>
-      <span><b>Age / Gender:</b> <%= patientAge %> / <%= appointment.gender || '—' %></span>
+      <span class="blank-prescription-demographic"><strong>Age / Gender: <%= patientAge %> / <%= appointment.gender || '—' %></strong></span>
       <span>Health ID: <strong><%= appointment.health_id %></strong></span>
-      <% if (appointment.mobile) { %><span>Mobile: <%= appointment.mobile %></span><% } %>
+      <% if (appointment.mobile) { %><span class="blank-prescription-demographic"><strong>Phone Number: <%= appointment.mobile %></strong></span><% } %>
       <% if (appointment.patient_address) { %><span class="blank-prescription-address"><b>Address:</b> <%= appointment.patient_address %></span><% } %>
       <% if (appointment.referral_code) { %><span><b>Referral Code:</b> <strong><%= appointment.referral_code %></strong></span><% } %>
       <% if (appointment.referral_provider_name) { %><span><b>Referred By:</b> <%= appointment.referral_provider_name %></span><% } %>
