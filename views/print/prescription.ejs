@@ -43,9 +43,9 @@
   <div class="rx-patient-bar">
     <div class="rx-patient-identity">
       <strong>Patient: <%= prescription.patient_name %></strong>
-      <span><b>Age / Gender:</b> <%= patientAge %> / <%= prescription.gender || '—' %></span>
+      <span class="rx-patient-demographic"><strong>Age / Gender: <%= patientAge %> / <%= prescription.gender || '—' %></strong></span>
       <span><b>Health ID:</b> <%= prescription.health_id %></span>
-      <% if (prescription.mobile) { %><span><b>Mobile:</b> <%= prescription.mobile %></span><% } %>
+      <% if (prescription.mobile) { %><span class="rx-patient-demographic"><strong>Phone Number: <%= prescription.mobile %></strong></span><% } %>
       <% if (prescription.address) { %><span class="rx-patient-address"><b>Address:</b> <%= prescription.address %></span><% } %>
     </div>
     <div class="rx-patient-referral-vitals">
